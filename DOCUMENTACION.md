@@ -425,14 +425,51 @@ npm run dev          # inicia en http://localhost:5173
 
 ---
 
-## 8. Próximos Pasos (Sprint 5)
+## 8. Sprint 5 — Registrar Consultas ✅
 
-Registrar consultas (entrada, atención, salida) y actualizar el expediente:
-1. Crear tabla `consultas` en la BD (id, id_paciente, id_enfermera, hora_entrada,
-   hora_salida, diagnóstico, notas, medicamento_recetado).
-2. Endpoint `POST /api/consultas` — guardar consulta nueva con hora de entrada automática.
-3. Endpoint `PATCH /api/consultas/:id/cerrar` — registrar hora de salida, diagnóstico y notas.
-4. Formulario de consulta y lista de consultas en el expediente.
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Tabla `consultas` en la BD (script `npm run crear-tabla-consultas`) | ✅ Hecho |
+| 2 | Endpoint `POST /api/consultas` — abre consulta con hora de entrada automática | ✅ Hecho |
+| 3 | Endpoint `PATCH /api/consultas/:id/cerrar` — hora de salida, diagnóstico y notas | ✅ Hecho |
+| 4 | Formulario de consulta y lista de consultas en el expediente | ✅ Hecho |
+
+> **Para el equipo:** después de hacer pull, cada quien corre una vez
+> `npm run crear-tabla-consultas` dentro de `backend/` para crear la tabla
+> en su BD local (es seguro repetirlo: si ya existe, no hace nada).
+
+### `POST /api/consultas` *(Sprint 5, requiere token)*
+Abre una consulta para un paciente. La hora de entrada la pone MySQL y la
+enfermera se toma del token. Si el paciente ya tiene una consulta en curso
+(sin hora de salida), responde 400.
+
+**Body (JSON):** `{ "id_paciente": 7 }`
+**Respuesta 201:** `{ "mensaje": "Consulta iniciada", "id": 3 }`
+
+### `PATCH /api/consultas/:id/cerrar` *(Sprint 5, requiere token)*
+Cierra la consulta en curso: registra la hora de salida automáticamente.
+`diagnostico` es obligatorio; `notas` y `medicamento_recetado` son opcionales.
+Si la consulta no existe o ya estaba cerrada, responde 404.
+
+**Body (JSON):**
+```json
+{
+  "diagnostico": "Cefalea leve, se administra paracetamol",
+  "notas": "Se recomienda hidratación",
+  "medicamento_recetado": "paracetamol 500 mg"
+}
+```
+
+**En el expediente:** botón **“+ Iniciar consulta”** (solo si no hay una en curso);
+con consulta abierta se muestra el formulario de atención (diagnóstico, notas,
+medicamento) y el botón **“Cerrar consulta”**. El historial muestra fecha y hora
+legibles, el diagnóstico, el medicamento y las notas de cada consulta.
+
+## 9. Próximos Pasos (Sprint 6)
+
+Control de inventario de medicamentos: ver, agregar y editar. El campo
+`medicamento_recetado` de las consultas queda listo para conectarse con el
+descuento automático de stock del Sprint 7.
 
 > Nota: el Sprint 3 usa el prefijo `/api/` (como `/api/pacientes`). Las rutas viejas
 > (`/registro`, `/login`) siguen sin prefijo. Conviene unificarlas bajo `/api/`

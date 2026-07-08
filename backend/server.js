@@ -308,6 +308,88 @@ app.patch('/api/pacientes/:id/alergias', (req, res) => {
     });
 });
 
+// ============================================================
+//  SPRINT 5 — Registrar consultas (entrada, atención, salida)
+// ============================================================
+
+// --- Tarea 2: Abrir una consulta nueva ---
+// POST /api/consultas
+// Recibe: id_paciente. La hora de entrada la pone MySQL automáticamente
+// y la enfermera se toma del token (req.enfermera, lo llena verificarToken).
+app.post('/api/consultas', (req, res) => {
+    const { id_paciente } = req.body;
+
+    if (!id_paciente) {
+        return res.status(400).json({ mensaje: 'Falta el id del paciente' });
+    }
+
+    // Verificamos que el paciente exista
+    db.query('SELECT id FROM pacientes WHERE id = ?', [id_paciente], (error, pacientes) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error en el servidor' });
+        }
+        if (pacientes.length === 0) {
+            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+        }
+
+        // No se abre otra consulta si el paciente ya tiene una en curso
+        const sqlAbierta = 'SELECT id FROM consultas WHERE id_paciente = ? AND hora_salida IS NULL';
+
+        db.query(sqlAbierta, [id_paciente], (errorAbierta, abiertas) => {
+            if (errorAbierta) {
+                return res.status(500).json({ mensaje: 'Error en el servidor' });
+            }
+            if (abiertas.length > 0) {
+                return res.status(400).json({ mensaje: 'Este paciente ya tiene una consulta en curso' });
+            }
+
+            const sql = 'INSERT INTO consultas (id_paciente, id_enfermera) VALUES (?, ?)';
+
+            db.query(sql, [id_paciente, req.enfermera.id], (errorInsert, resultado) => {
+                if (errorInsert) {
+                    return res.status(500).json({ mensaje: 'Error al iniciar la consulta' });
+                }
+
+                res.status(201).json({ mensaje: 'Consulta iniciada', id: resultado.insertId });
+            });
+        });
+    });
+});
+
+// --- Tarea 3: Cerrar una consulta ---
+// PATCH /api/consultas/:id/cerrar
+// Recibe: diagnostico (obligatorio), notas y medicamento_recetado (opcionales).
+// Registra la hora de salida automáticamente. Solo cierra consultas en curso.
+app.patch('/api/consultas/:id/cerrar', (req, res) => {
+    const { id } = req.params;
+    const { diagnostico, notas, medicamento_recetado } = req.body;
+
+    if (!diagnostico || !diagnostico.trim()) {
+        return res.status(400).json({ mensaje: 'El diagnóstico es obligatorio para cerrar la consulta' });
+    }
+
+    const sql = `
+        UPDATE consultas
+           SET hora_salida = NOW(), diagnostico = ?, notas = ?, medicamento_recetado = ?
+         WHERE id = ? AND hora_salida IS NULL
+    `;
+
+    const valores = [diagnostico.trim(), notas || null, medicamento_recetado || null, id];
+
+    db.query(sql, valores, (error, resultado) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error al cerrar la consulta' });
+        }
+
+        // Si no se actualizó ninguna fila, la consulta no existe o ya estaba cerrada
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({ mensaje: 'La consulta no existe o ya fue cerrada' });
+        }
+
+        res.status(200).json({ mensaje: 'Consulta cerrada correctamente' });
+    });
+});
+
 // --- Iniciar el servidor ---
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);

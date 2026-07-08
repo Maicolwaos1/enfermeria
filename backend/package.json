@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "crear-admin": "node crearAdmin.js",
+    "crear-tabla-consultas": "node crearTablaConsultas.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

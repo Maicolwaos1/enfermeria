@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 

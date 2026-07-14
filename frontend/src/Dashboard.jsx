@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, UserPlus, Package } from 'lucide-react';
+import { Search, UserPlus, PillBottle } from 'lucide-react';
 import Layout from './Layout';
 
 export default function Dashboard() {
@@ -26,7 +26,7 @@ export default function Dashboard() {
         </button>
 
         <button className="dash-card" type="button" onClick={() => navigate('/inventario')}>
-          <span className="dash-card-icon"><Package size={34} strokeWidth={1.75} /></span>
+          <span className="dash-card-icon"><PillBottle size={34} strokeWidth={1.75} /></span>
           <span className="dash-card-titulo">Inventario</span>
           <span className="dash-card-desc">Consulta y actualiza los medicamentos.</span>
         </button>

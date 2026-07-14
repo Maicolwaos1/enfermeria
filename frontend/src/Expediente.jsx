@@ -330,7 +330,6 @@ export default function Expediente() {
               type="button"
               onClick={iniciarConsulta}
               disabled={iniciando}
-              style={{ backgroundColor: '#1a8f3c' }}
             >
               {iniciando ? 'Iniciando...' : '+ Iniciar consulta'}
             </button>

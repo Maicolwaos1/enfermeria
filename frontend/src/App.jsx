@@ -5,6 +5,7 @@ import Dashboard from './Dashboard';
 import BuscarPaciente from './BuscarPaciente';
 import RegistrarPaciente from './RegistrarPaciente';
 import Expediente from './Expediente';
+import Inventario from './Inventario';
 import RutaProtegida from './RutaProtegida';
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="/buscar" element={<RutaProtegida><BuscarPaciente /></RutaProtegida>} />
         <Route path="/pacientes/nuevo" element={<RutaProtegida><RegistrarPaciente /></RutaProtegida>} />
         <Route path="/expediente/:id" element={<RutaProtegida><Expediente /></RutaProtegida>} />
+        <Route path="/inventario" element={<RutaProtegida><Inventario /></RutaProtegida>} />
 
         {/* Solo administradoras */}
         <Route path="/registro" element={<RutaProtegida soloAdmin><Registro /></RutaProtegida>} />

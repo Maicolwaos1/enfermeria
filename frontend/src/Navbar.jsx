@@ -42,6 +42,7 @@ export default function Navbar() {
         <NavLink to="/dashboard" className="navbar-link">Inicio</NavLink>
         <NavLink to="/buscar" className="navbar-link">Buscar</NavLink>
         <NavLink to="/pacientes/nuevo" className="navbar-link">Registrar</NavLink>
+        <NavLink to="/inventario" className="navbar-link">Inventario</NavLink>
       </div>
 
       {/* Menú de cuenta (esquina superior derecha) */}

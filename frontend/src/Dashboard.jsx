@@ -25,12 +25,11 @@ export default function Dashboard() {
           <span className="dash-card-desc">Da de alta a un alumno o personal nuevo.</span>
         </button>
 
-        {/* Funciones que llegan en sprints posteriores (se dejan visibles pero deshabilitadas) */}
-        <div className="dash-card dash-card-disabled" aria-disabled="true">
+        <button className="dash-card" type="button" onClick={() => navigate('/inventario')}>
           <span className="dash-card-icon"><Package size={34} strokeWidth={1.75} /></span>
           <span className="dash-card-titulo">Inventario</span>
-          <span className="dash-card-desc">Próximamente (Sprint 6).</span>
-        </div>
+          <span className="dash-card-desc">Consulta y actualiza los medicamentos.</span>
+        </button>
       </div>
     </Layout>
   );

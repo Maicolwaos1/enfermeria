@@ -390,6 +390,94 @@ app.patch('/api/consultas/:id/cerrar', (req, res) => {
     });
 });
 
+// ============================================================
+//  SPRINT 6 — Inventario de medicamentos
+// ============================================================
+
+// --- Tarea 2: Ver el inventario completo ---
+// GET /api/medicamentos
+app.get('/api/medicamentos', (req, res) => {
+    const sql = 'SELECT * FROM medicamentos ORDER BY nombre';
+
+    db.query(sql, (error, resultados) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error en el servidor' });
+        }
+
+        res.status(200).json(resultados);
+    });
+});
+
+// --- Tarea 3: Agregar un medicamento nuevo ---
+// POST /api/medicamentos
+// Recibe: nombre (obligatorio), cantidad, unidad y cantidad_minima (opcionales).
+app.post('/api/medicamentos', (req, res) => {
+    const { nombre, cantidad, unidad, cantidad_minima } = req.body;
+
+    if (!nombre || !nombre.trim()) {
+        return res.status(400).json({ mensaje: 'El nombre del medicamento es obligatorio' });
+    }
+
+    // Las cantidades deben ser números enteros no negativos (si vienen)
+    if (cantidad !== undefined && (!Number.isInteger(Number(cantidad)) || Number(cantidad) < 0)) {
+        return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero igual o mayor a 0' });
+    }
+    if (cantidad_minima !== undefined && (!Number.isInteger(Number(cantidad_minima)) || Number(cantidad_minima) < 0)) {
+        return res.status(400).json({ mensaje: 'La cantidad mínima debe ser un número entero igual o mayor a 0' });
+    }
+
+    const sql = `
+        INSERT INTO medicamentos (nombre, cantidad, unidad, cantidad_minima)
+        VALUES (?, ?, ?, ?)
+    `;
+
+    const valores = [
+        nombre.trim(),
+        Number(cantidad) || 0,
+        (unidad && unidad.trim()) || 'piezas',
+        Number(cantidad_minima) || 0,
+    ];
+
+    db.query(sql, valores, (error, resultado) => {
+        if (error) {
+            // El nombre es UNIQUE: no se permiten medicamentos duplicados
+            if (error.code === 'ER_DUP_ENTRY') {
+                return res.status(400).json({ mensaje: 'Ya existe un medicamento con ese nombre' });
+            }
+            return res.status(500).json({ mensaje: 'Error al agregar el medicamento' });
+        }
+
+        res.status(201).json({ mensaje: 'Medicamento agregado exitosamente', id: resultado.insertId });
+    });
+});
+
+// --- Tarea 4: Actualizar la cantidad de un medicamento ---
+// PATCH /api/medicamentos/:id
+// Recibe: cantidad (entero >= 0).
+app.patch('/api/medicamentos/:id', (req, res) => {
+    const { id } = req.params;
+    const { cantidad } = req.body;
+
+    if (cantidad === undefined || !Number.isInteger(Number(cantidad)) || Number(cantidad) < 0) {
+        return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero igual o mayor a 0' });
+    }
+
+    const sql = 'UPDATE medicamentos SET cantidad = ? WHERE id = ?';
+
+    db.query(sql, [Number(cantidad), id], (error, resultado) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error al actualizar el medicamento' });
+        }
+
+        // Si no se actualizó ninguna fila, el medicamento no existe
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({ mensaje: 'Medicamento no encontrado' });
+        }
+
+        res.status(200).json({ mensaje: 'Cantidad actualizada correctamente' });
+    });
+});
+
 // --- Iniciar el servidor ---
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);

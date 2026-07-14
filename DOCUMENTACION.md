@@ -465,11 +465,55 @@ con consulta abierta se muestra el formulario de atención (diagnóstico, notas,
 medicamento) y el botón **“Cerrar consulta”**. El historial muestra fecha y hora
 legibles, el diagnóstico, el medicamento y las notas de cada consulta.
 
-## 9. Próximos Pasos (Sprint 6)
+## 9. Sprint 6 — Inventario de Medicamentos ✅
 
-Control de inventario de medicamentos: ver, agregar y editar. El campo
-`medicamento_recetado` de las consultas queda listo para conectarse con el
-descuento automático de stock del Sprint 7.
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Tabla `medicamentos` en la BD (script `npm run crear-tabla-medicamentos`) | ✅ Hecho |
+| 2 | Endpoint `GET /api/medicamentos` — lista completa del inventario | ✅ Hecho |
+| 3 | Endpoint `POST /api/medicamentos` — agregar medicamento nuevo | ✅ Hecho |
+| 4 | Endpoint `PATCH /api/medicamentos/:id` — actualizar cantidad | ✅ Hecho |
+| 5 | Pantalla de inventario (`/inventario`) con tabla y botón "Agregar" | ✅ Hecho |
+| 6 | Pantalla conectada a los endpoints (lista real, agregar y editar) | ✅ Hecho |
+
+> **Para el equipo:** después de hacer pull, cada quien corre una vez
+> `npm run crear-tabla-medicamentos` dentro de `backend/` (igual que con
+> la tabla de consultas; es seguro repetirlo).
+
+### `GET /api/medicamentos` *(Sprint 6, requiere token)*
+Devuelve el inventario completo ordenado por nombre.
+
+### `POST /api/medicamentos` *(Sprint 6, requiere token)*
+Agrega un medicamento. `nombre` es obligatorio y único (400 si se repite);
+`cantidad`, `unidad` (por defecto "piezas") y `cantidad_minima` son opcionales.
+
+**Body (JSON):**
+```json
+{
+  "nombre": "paracetamol 500 mg",
+  "cantidad": 20,
+  "unidad": "tabletas",
+  "cantidad_minima": 5
+}
+```
+
+### `PATCH /api/medicamentos/:id` *(Sprint 6, requiere token)*
+Actualiza la cantidad de un medicamento existente. `cantidad` debe ser un
+entero ≥ 0; responde 404 si el medicamento no existe.
+
+**Body (JSON):** `{ "cantidad": 12 }`
+
+**En la interfaz:** la tarjeta **Inventario** del Dashboard ya está activa y hay
+un enlace en la Navbar. La pantalla muestra la tabla (nombre, cantidad, unidad),
+el botón **"+ Agregar medicamento"** con su formulario, y cada fila tiene
+**"Editar"** para actualizar la cantidad sin salir de la tabla.
+
+## 10. Próximos Pasos (Sprint 7)
+
+Descuento automático de inventario: al cerrar una consulta con
+`medicamento_recetado`, restar la cantidad usada del stock del medicamento.
+La `cantidad_minima` guardada desde este sprint alimentará las alertas de
+stock bajo del Sprint 8.
 
 > Nota: el Sprint 3 usa el prefijo `/api/` (como `/api/pacientes`). Las rutas viejas
 > (`/registro`, `/login`) siguen sin prefijo. Conviene unificarlas bajo `/api/`

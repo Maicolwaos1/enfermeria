@@ -1,6 +1,44 @@
 /* src/index.css */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 
+/* Tailwind v4 (la paleta se define abajo en @theme; en v4 esto sustituye
+   al tailwind.config.js) + plugin de formularios */
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+/* ============================================================
+   PALETA PROPIA DEL SISTEMA
+   - marino: azul marino apagado -> navegación / autoridad
+   - salud:  teal/verde          -> acciones de salud (botones primarios)
+   - los rojos/ámbar de Tailwind quedan RESERVADOS para alertas
+     (stock bajo, alergias); no usarlos en botones normales.
+   ============================================================ */
+@theme {
+  --font-sans: 'Poppins', Arial, sans-serif;
+
+  --color-marino-50: #f0f4f8;
+  --color-marino-100: #d9e2ec;
+  --color-marino-200: #bcccdc;
+  --color-marino-300: #9fb3c8;
+  --color-marino-400: #829ab1;
+  --color-marino-500: #627d98;
+  --color-marino-600: #486581;
+  --color-marino-700: #334e68;
+  --color-marino-800: #243b53;
+  --color-marino-900: #102a43;
+
+  --color-salud-50: #f0fdfa;
+  --color-salud-100: #ccfbf1;
+  --color-salud-200: #99f6e4;
+  --color-salud-300: #5eead4;
+  --color-salud-400: #2dd4bf;
+  --color-salud-500: #14b8a6;
+  --color-salud-600: #0d9488;
+  --color-salud-700: #0f766e;
+  --color-salud-800: #115e59;
+  --color-salud-900: #134e4a;
+}
+
 /* Paleta y tokens del tema (azul) */
 :root {
   --primary: #2563eb;        /* azul principal */
@@ -32,6 +70,12 @@ body {
   box-sizing: border-box;
 }
 
+/* Compat: el preflight de Tailwind resetea los headings; las pantallas
+   que aún no se migran al rediseño dependen de estos tamaños. */
+h1 { font-size: 26px; font-weight: 600; }
+h2 { font-size: 22px; font-weight: 600; }
+h3 { font-size: 17px; font-weight: 600; }
+
 .login-card {
   background-color: #ffffff;
   padding: 40px;
@@ -43,6 +87,9 @@ body {
   align-items: center;
   width: 100%;
   max-width: 360px;
+  /* centrado horizontal mientras se migran las pantallas viejas al sidebar */
+  margin-left: auto;
+  margin-right: auto;
   box-sizing: border-box;
 }
 

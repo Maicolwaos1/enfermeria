@@ -478,6 +478,55 @@ app.patch('/api/medicamentos/:id', (req, res) => {
     });
 });
 
+// ============================================================
+//  REDISEÑO UI — Resumen para la pantalla de Inicio (solo lectura)
+// ============================================================
+// GET /api/dashboard/resumen
+// Agrupa los conteos que muestra el dashboard y las últimas consultas.
+// No modifica ningún dato; solo consultas de lectura.
+app.get('/api/dashboard/resumen', async (req, res) => {
+    try {
+        const dbp = db.promise();
+
+        const [[{ total_pacientes }]] = await dbp.query(
+            'SELECT COUNT(*) AS total_pacientes FROM pacientes'
+        );
+        const [[{ consultas_hoy }]] = await dbp.query(
+            'SELECT COUNT(*) AS consultas_hoy FROM consultas WHERE DATE(hora_entrada) = CURDATE()'
+        );
+        const [[{ pacientes_con_alertas }]] = await dbp.query(
+            `SELECT COUNT(*) AS pacientes_con_alertas FROM pacientes
+              WHERE (alergias IS NOT NULL AND alergias <> '')
+                 OR (enfermedades_cronicas IS NOT NULL AND enfermedades_cronicas <> '')`
+        );
+        const [[{ stock_bajo }]] = await dbp.query(
+            'SELECT COUNT(*) AS stock_bajo FROM medicamentos WHERE cantidad < cantidad_minima'
+        );
+        const [medicamentos_bajos] = await dbp.query(
+            'SELECT nombre FROM medicamentos WHERE cantidad < cantidad_minima ORDER BY nombre LIMIT 5'
+        );
+        const [ultimas_consultas] = await dbp.query(
+            `SELECT c.id, c.hora_entrada, c.hora_salida, c.diagnostico,
+                    p.nombre AS paciente, p.id AS id_paciente
+               FROM consultas c
+               JOIN pacientes p ON p.id = c.id_paciente
+              ORDER BY c.hora_entrada DESC
+              LIMIT 5`
+        );
+
+        res.status(200).json({
+            total_pacientes,
+            consultas_hoy,
+            pacientes_con_alertas,
+            stock_bajo,
+            medicamentos_bajos,
+            ultimas_consultas,
+        });
+    } catch (error) {
+        res.status(500).json({ mensaje: 'Error en el servidor' });
+    }
+});
+
 // --- Iniciar el servidor ---
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);

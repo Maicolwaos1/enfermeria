@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "preparar-bd": "node prepararBd.js",
     "crear-admin": "node crearAdmin.js",
     "crear-tabla-consultas": "node crearTablaConsultas.js",
     "crear-tabla-medicamentos": "node crearTablaMedicamentos.js",

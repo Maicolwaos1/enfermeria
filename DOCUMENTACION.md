@@ -435,8 +435,10 @@ npm run dev          # inicia en http://localhost:5173
 | 4 | Formulario de consulta y lista de consultas en el expediente | ✅ Hecho |
 
 > **Para el equipo:** después de hacer pull, cada quien corre una vez
-> `npm run crear-tabla-consultas` dentro de `backend/` para crear la tabla
-> en su BD local (es seguro repetirlo: si ya existe, no hace nada).
+> `npm run preparar-bd` dentro de `backend/`: crea TODAS las tablas que
+> falten y agrega columnas de sprints pasados (como `rol` en enfermeras).
+> Es seguro repetirlo. Si además no tienes usuario admin:
+> `node crearAdmin.js tu_usuario tu_contraseña`.
 
 ### `POST /api/consultas` *(Sprint 5, requiere token)*
 Abre una consulta para un paciente. La hora de entrada la pone MySQL y la
@@ -476,9 +478,8 @@ legibles, el diagnóstico, el medicamento y las notas de cada consulta.
 | 5 | Pantalla de inventario (`/inventario`) con tabla y botón "Agregar" | ✅ Hecho |
 | 6 | Pantalla conectada a los endpoints (lista real, agregar y editar) | ✅ Hecho |
 
-> **Para el equipo:** después de hacer pull, cada quien corre una vez
-> `npm run crear-tabla-medicamentos` dentro de `backend/` (igual que con
-> la tabla de consultas; es seguro repetirlo).
+> **Para el equipo:** `npm run preparar-bd` (ver Sprint 5) también crea
+> esta tabla; no hace falta correr nada más.
 
 ### `GET /api/medicamentos` *(Sprint 6, requiere token)*
 Devuelve el inventario completo ordenado por nombre.

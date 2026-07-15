@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
+import { TarjetaMetrica, Tarjeta, Boton, EntradaConPrefijo } from './ui';
 
 // "14/07/2026 09:35" a partir del datetime que guarda MySQL
 function formatearFechaHora(valor) {
@@ -15,28 +16,6 @@ function formatearFechaHora(valor) {
     day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });
-}
-
-// Tarjeta de métrica del resumen (número grande + etiqueta)
-function TarjetaMetrica({ Icono, etiqueta, valor, esAlerta = false }) {
-  const activa = esAlerta && valor > 0; // rojo SOLO cuando hay algo que alertar
-  return (
-    <div className="flex items-center gap-4 rounded-xl border border-marino-100 bg-white p-5 shadow-sm">
-      <div
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-          activa ? 'bg-red-50 text-red-600' : 'bg-salud-50 text-salud-700'
-        }`}
-      >
-        <Icono size={21} strokeWidth={2} />
-      </div>
-      <div className="min-w-0">
-        <p className={`text-3xl font-semibold tracking-tight ${activa ? 'text-red-600' : 'text-marino-900'}`}>
-          {valor}
-        </p>
-        <p className="truncate text-sm text-marino-500">{etiqueta}</p>
-      </div>
-    </div>
-  );
 }
 
 export default function Dashboard() {
@@ -104,26 +83,21 @@ export default function Dashboard() {
         </div>
 
         <form onSubmit={buscarRapido} className="flex items-center gap-2">
-          <div className="flex items-center overflow-hidden rounded-lg border border-marino-200 bg-white focus-within:border-salud-500 focus-within:ring-2 focus-within:ring-salud-100">
-            <span className="pl-3 text-sm font-semibold text-marino-400">UP</span>
-            <input
+          <div className="w-48">
+            <EntradaConPrefijo
+              prefijo="UP"
               type="text"
               inputMode="numeric"
               maxLength={10}
               placeholder="Matrícula..."
               value={matriculaNum}
               onChange={(e2) => setMatriculaNum(e2.target.value.replace(/\D/g, ''))}
-              className="w-36 border-0 bg-transparent px-2 py-2.5 text-sm focus:ring-0"
             />
           </div>
-          <button
-            type="submit"
-            disabled={buscando}
-            className="flex items-center gap-1.5 rounded-lg bg-salud-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-salud-700 disabled:opacity-60"
-          >
+          <Boton type="submit" disabled={buscando}>
             <Search size={16} strokeWidth={2.25} />
             Buscar
-          </button>
+          </Boton>
         </form>
       </div>
       {errorBusqueda && (
@@ -182,7 +156,7 @@ export default function Dashboard() {
       </div>
 
       {/* Actividad reciente */}
-      <section className="rounded-xl border border-marino-100 bg-white shadow-sm">
+      <Tarjeta>
         <header className="flex items-center gap-2 border-b border-marino-100 px-5 py-4">
           <ClipboardList size={18} className="text-marino-400" />
           <h2 className="text-[15px] font-semibold tracking-tight text-marino-800">
@@ -224,7 +198,7 @@ export default function Dashboard() {
             ))}
           </ul>
         )}
-      </section>
+      </Tarjeta>
     </Layout>
   );
 }

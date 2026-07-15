@@ -23,11 +23,13 @@ export default function Sidebar() {
     navigate('/');
   };
 
+  // El item activo lleva un borde de acento de 3px a la izquierda; los
+  // inactivos llevan el mismo borde transparente para que nada se mueva.
   const claseEnlace = ({ isActive }) =>
-    `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors max-md:justify-center ${
+    `flex items-center gap-3 rounded-md border-l-[3px] px-3 py-2.5 text-sm transition-colors max-md:justify-center ${
       isActive
-        ? 'bg-marino-700 font-medium text-white'
-        : 'text-marino-200 hover:bg-marino-800 hover:text-white'
+        ? 'border-salud-400 bg-marino-700 font-medium text-white'
+        : 'border-transparent text-marino-200 hover:bg-marino-800 hover:text-white'
     }`;
 
   return (

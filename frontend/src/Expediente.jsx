@@ -52,6 +52,12 @@ export default function Expediente() {
   const [enfermedadesCronicas, setEnfermedadesCronicas] = useState('');
   const [guardando, setGuardando] = useState(false);
 
+  // Edición inline de la fecha de nacimiento
+  const [editandoFecha, setEditandoFecha] = useState(false);
+  const [fechaEditada, setFechaEditada] = useState('');
+  const [guardandoFecha, setGuardandoFecha] = useState(false);
+  const [errorFecha, setErrorFecha] = useState('');
+
   // Estado de la consulta (Sprint 5)
   const [iniciando, setIniciando] = useState(false);
   const [cerrando, setCerrando] = useState(false);
@@ -123,6 +129,43 @@ export default function Expediente() {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setGuardando(false);
+    }
+  };
+
+  // --- Editar fecha de nacimiento (inline, sin modal) ---
+  const abrirEdicionFecha = () => {
+    setErrorFecha('');
+    setFechaEditada(String(paciente.fecha_nacimiento || '').slice(0, 10));
+    setEditandoFecha(true);
+  };
+
+  const guardarFecha = async () => {
+    if (!fechaEditada) {
+      setErrorFecha('Selecciona una fecha');
+      return;
+    }
+    setGuardandoFecha(true);
+    try {
+      const respuesta = await apiFetch(`/api/pacientes/${id}/fecha-nacimiento`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fecha_nacimiento: fechaEditada }),
+      });
+
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        setErrorFecha(datos.mensaje || 'No se pudo actualizar la fecha');
+        return;
+      }
+
+      // Reflejar el cambio en pantalla sin recargar
+      setPaciente({ ...paciente, fecha_nacimiento: fechaEditada });
+      setEditandoFecha(false);
+    } catch (error) {
+      setErrorFecha('No se pudo conectar con el servidor');
+    } finally {
+      setGuardandoFecha(false);
     }
   };
 
@@ -236,7 +279,50 @@ export default function Expediente() {
             </h2>
             <div className="divide-y divide-marino-50">
               <Dato etiqueta="Matrícula" valor={paciente.matricula} />
-              <Dato etiqueta="Nacimiento" valor={formatearFecha(paciente.fecha_nacimiento)} />
+
+              {/* Nacimiento: editable inline (lápiz -> input date + guardar/cancelar) */}
+              <div className="py-1.5">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-marino-400">
+                    Nacimiento
+                  </span>
+                  {!editandoFecha && (
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm text-marino-800">
+                        {formatearFecha(paciente.fecha_nacimiento)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={abrirEdicionFecha}
+                        aria-label="Editar fecha de nacimiento"
+                        className="text-marino-300 transition-colors hover:text-salud-600"
+                      >
+                        <Pencil size={13} strokeWidth={2.25} />
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {editandoFecha && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <Entrada
+                      type="date"
+                      className="py-1.5"
+                      value={fechaEditada}
+                      onChange={(e) => setFechaEditada(e.target.value)}
+                    />
+                    <Boton tamano="sm" onClick={guardarFecha} disabled={guardandoFecha}>
+                      {guardandoFecha ? '…' : 'Guardar'}
+                    </Boton>
+                    <Boton tamano="sm" variante="suave" onClick={() => setEditandoFecha(false)}>
+                      Cancelar
+                    </Boton>
+                  </div>
+                )}
+                {errorFecha && (
+                  <p className="mt-1 text-xs font-medium text-red-600">{errorFecha}</p>
+                )}
+              </div>
+
               <Dato etiqueta="Correo" valor={paciente.correo || 'No registrado'} />
               <Dato etiqueta="Teléfono" valor={paciente.telefono || 'No registrado'} />
             </div>

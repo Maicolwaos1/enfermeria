@@ -62,12 +62,12 @@ export function EncabezadoPagina({ titulo, contexto }) {
 
 // ---------- 2. Labels ----------
 export function Etiqueta({ children }) {
-  return <span className="mb-1 block text-sm font-normal text-marino-500">{children}</span>;
+  return <span className="mb-1 block text-sm font-normal text-marino-600">{children}</span>;
 }
 
 // ---------- 3. Inputs ----------
 const CLASE_CAMPO =
-  'w-full rounded-lg border-marino-200 text-sm text-marino-800 placeholder:text-marino-300 ' +
+  'w-full rounded-lg border-marino-200 text-sm text-marino-800 placeholder:text-marino-400 ' +
   'focus:border-salud-500 focus:ring-salud-500';
 const CLASE_CAMPO_INVALIDO = 'border-red-400 focus:border-red-500 focus:ring-red-500';
 
@@ -93,9 +93,9 @@ export function Area({ invalido = false, className = '', ...props }) {
 export function EntradaConPrefijo({ prefijo, className = '', ...props }) {
   return (
     <div className="flex items-center overflow-hidden rounded-lg border border-marino-200 bg-white focus-within:border-salud-500 focus-within:ring-1 focus-within:ring-salud-500">
-      <span className="pl-3 text-sm font-semibold text-marino-400">{prefijo}</span>
+      <span className="pl-3 text-sm font-semibold text-marino-500">{prefijo}</span>
       <input
-        className={`w-full border-0 bg-transparent px-2 py-2.5 text-sm text-marino-800 placeholder:text-marino-300 focus:ring-0 ${className}`}
+        className={`w-full border-0 bg-transparent px-2 py-2.5 text-sm text-marino-800 placeholder:text-marino-400 focus:ring-0 ${className}`}
         {...props}
       />
     </div>

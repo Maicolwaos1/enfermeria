@@ -479,6 +479,48 @@ app.patch('/api/medicamentos/:id', (req, res) => {
 });
 
 // ============================================================
+//  REDISEÑO UI — Editar fecha de nacimiento de un paciente
+// ============================================================
+// PATCH /api/pacientes/:id/fecha-nacimiento
+// Recibe: fecha_nacimiento (AAAA-MM-DD). Debe ser una fecha real y no futura.
+app.patch('/api/pacientes/:id/fecha-nacimiento', (req, res) => {
+    const { id } = req.params;
+    const { fecha_nacimiento } = req.body;
+
+    if (!fecha_nacimiento || !/^\d{4}-\d{2}-\d{2}$/.test(fecha_nacimiento)) {
+        return res.status(400).json({ mensaje: 'La fecha debe tener formato AAAA-MM-DD' });
+    }
+
+    // Que sea una fecha real (rechaza cosas como 2026-02-30)
+    const [anio, mes, dia] = fecha_nacimiento.split('-').map(Number);
+    const fecha = new Date(anio, mes - 1, dia);
+    const esReal =
+        fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia;
+    if (!esReal) {
+        return res.status(400).json({ mensaje: 'Esa fecha no existe en el calendario' });
+    }
+
+    // Que no sea futura
+    if (fecha > new Date()) {
+        return res.status(400).json({ mensaje: 'La fecha de nacimiento no puede ser futura' });
+    }
+
+    const sql = 'UPDATE pacientes SET fecha_nacimiento = ? WHERE id = ?';
+
+    db.query(sql, [fecha_nacimiento, id], (error, resultado) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error al actualizar la fecha de nacimiento' });
+        }
+
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+        }
+
+        res.status(200).json({ mensaje: 'Fecha de nacimiento actualizada correctamente' });
+    });
+});
+
+// ============================================================
 //  REDISEÑO UI — Resumen para la pantalla de Inicio (solo lectura)
 // ============================================================
 // GET /api/dashboard/resumen

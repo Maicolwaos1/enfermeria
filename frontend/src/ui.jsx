@@ -38,6 +38,7 @@
    rojo/ámbar = SOLO alertas (stock bajo, alergias, en curso).
    ============================================================ */
 import React from 'react';
+import { TriangleAlert } from 'lucide-react';
 
 // ---------- 1. Contenedor de página ----------
 const ANCHOS = {
@@ -130,6 +131,8 @@ const VARIANTES_BOTON = {
   primario: 'bg-salud-600 text-white hover:bg-salud-700',
   contorno: 'border border-marino-200 bg-white text-marino-600 hover:border-salud-500 hover:text-salud-700',
   suave: 'bg-marino-100 text-marino-600 hover:bg-marino-200',
+  // rojo SOLO para acciones destructivas (eliminar)
+  peligro: 'bg-red-600 text-white hover:bg-red-700',
 };
 
 const TAMANOS_BOTON = {
@@ -176,6 +179,50 @@ export function TarjetaMetrica({ Icono, etiqueta, valor, esAlerta = false }) {
         <p className="truncate text-sm text-marino-500">{etiqueta}</p>
       </div>
     </Tarjeta>
+  );
+}
+
+// ---------- Modal de confirmación (acciones destructivas) ----------
+// Un solo modal para todos los flujos de eliminar: título, descripción
+// y botón de confirmar en rojo. Clic fuera o "Cancelar" lo cierran.
+export function ModalConfirmacion({
+  abierto,
+  titulo,
+  descripcion,
+  textoConfirmar = 'Eliminar',
+  cargando = false,
+  onConfirmar,
+  onCancelar,
+}) {
+  if (!abierto) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-marino-900/50 p-4"
+      onClick={onCancelar}
+    >
+      <div
+        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+            <TriangleAlert size={22} strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight text-marino-900">{titulo}</h2>
+            <p className="mt-1 text-sm text-marino-600">{descripcion}</p>
+          </div>
+        </div>
+        <div className="mt-6 flex justify-end gap-2">
+          <Boton variante="suave" onClick={onCancelar} disabled={cargando}>
+            Cancelar
+          </Boton>
+          <Boton variante="peligro" onClick={onConfirmar} disabled={cargando}>
+            {cargando ? 'Eliminando…' : textoConfirmar}
+          </Boton>
+        </div>
+      </div>
+    </div>
   );
 }
 

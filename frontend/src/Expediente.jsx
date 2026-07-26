@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill } from 'lucide-react';
+import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill, Trash2 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
-import { Tarjeta, Etiqueta, Entrada, Area, Boton, CirculoIniciales } from './ui';
+import { Tarjeta, Etiqueta, Entrada, Area, Boton, CirculoIniciales, ModalConfirmacion } from './ui';
 
 // "02/07/2026" para la fecha de nacimiento (sin la hora del ISO)
 function formatearFecha(valor) {
@@ -40,6 +40,8 @@ function Dato({ etiqueta, valor }) {
 export default function Expediente() {
   const { id } = useParams();      // el id del paciente viene en la URL
   const navigate = useNavigate();
+  // Eliminar pacientes es exclusivo de administradores (el backend lo re-verifica)
+  const esAdmin = localStorage.getItem('rolEnfermera') === 'admin';
 
   const [paciente, setPaciente] = useState(null);
   const [consultas, setConsultas] = useState([]);
@@ -51,6 +53,11 @@ export default function Expediente() {
   const [alergias, setAlergias] = useState('');
   const [enfermedadesCronicas, setEnfermedadesCronicas] = useState('');
   const [guardando, setGuardando] = useState(false);
+
+  // Eliminación del paciente (zona de riesgo, solo admin)
+  const [modalEliminar, setModalEliminar] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState('');
 
   // Edición inline de la fecha de nacimiento
   const [editandoFecha, setEditandoFecha] = useState(false);
@@ -129,6 +136,36 @@ export default function Expediente() {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setGuardando(false);
+    }
+  };
+
+  // --- Eliminar paciente (soft-delete en el backend) ---
+  const eliminarPaciente = async () => {
+    setEliminando(true);
+    try {
+      const respuesta = await apiFetch(`/api/pacientes/${id}`, { method: 'DELETE' });
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        setErrorEliminar(datos.mensaje || 'No se pudo eliminar el paciente');
+        setModalEliminar(false);
+        return;
+      }
+
+      // Eliminado: fuera de la sesión de "recientes" y de vuelta a Buscar
+      try {
+        const recientes = JSON.parse(sessionStorage.getItem('pacientesRecientes')) || [];
+        sessionStorage.setItem(
+          'pacientesRecientes',
+          JSON.stringify(recientes.filter((p) => p.id !== Number(id)))
+        );
+      } catch (error) { /* no es crítico */ }
+      navigate('/buscar');
+    } catch (error) {
+      setErrorEliminar('No se pudo conectar con el servidor');
+      setModalEliminar(false);
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -524,6 +561,38 @@ export default function Expediente() {
           </Tarjeta>
         </div>
       </div>
+
+      {/* Zona de riesgo: eliminar el expediente (solo administradores) */}
+      {esAdmin && (
+        <div className="mt-6 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-tight text-red-700">
+                Zona de riesgo
+              </h2>
+              <p className="mt-0.5 text-sm text-marino-600">
+                El expediente y su historial dejarán de estar disponibles en el sistema.
+              </p>
+            </div>
+            <Boton variante="peligro" onClick={() => setModalEliminar(true)}>
+              <Trash2 size={15} strokeWidth={2.25} />
+              Eliminar paciente
+            </Boton>
+          </div>
+          {errorEliminar && (
+            <p className="mt-3 text-sm font-medium text-red-600">{errorEliminar}</p>
+          )}
+        </div>
+      )}
+
+      <ModalConfirmacion
+        abierto={modalEliminar}
+        titulo={`¿Eliminar a ${paciente.nombre}?`}
+        descripcion="Se eliminará su expediente junto con sus alergias e historial de consultas. Esta acción no se puede deshacer desde la aplicación."
+        cargando={eliminando}
+        onConfirmar={eliminarPaciente}
+        onCancelar={() => setModalEliminar(false)}
+      />
     </Layout>
   );
 }

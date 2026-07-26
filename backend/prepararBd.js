@@ -58,6 +58,9 @@ const TABLAS = [
 // de antes, hay que sumárselas con ALTER TABLE.
 const COLUMNAS = [
   ['enfermeras', 'rol', "ENUM('enfermera','admin') NOT NULL DEFAULT 'enfermera'"],
+  // Soft-delete: la fila no se borra, solo se marca cuándo se eliminó
+  ['enfermeras', 'eliminado_en', 'DATETIME NULL'],
+  ['pacientes', 'eliminado_en', 'DATETIME NULL'],
   ['pacientes', 'fecha_nacimiento', 'DATE NULL'],
   ['pacientes', 'correo', 'VARCHAR(100) NULL'],
   ['pacientes', 'telefono', 'VARCHAR(20) NULL'],

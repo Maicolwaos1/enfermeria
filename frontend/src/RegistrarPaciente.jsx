@@ -1,15 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, ArrowRight } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
   ContenedorPagina, EncabezadoPagina, Tarjeta, Etiqueta, Entrada, Area,
-  EntradaConPrefijo, ToggleSiNo, Boton,
+  EntradaConPrefijo, ToggleSiNo, Boton, CirculoIniciales,
 } from './ui';
 
 export default function RegistrarPaciente() {
   const navigate = useNavigate();
+
+  // Últimos pacientes dados de alta (GET /api/pacientes-recientes)
+  const [recientes, setRecientes] = useState([]);
+
+  useEffect(() => {
+    const cargarRecientes = async () => {
+      try {
+        const respuesta = await apiFetch('/api/pacientes-recientes');
+        const datos = await respuesta.json();
+        if (respuesta.ok) setRecientes(datos);
+      } catch (error) {
+        // Si falla, simplemente no se muestra la lista (no es crítico)
+      }
+    };
+    cargarRecientes();
+  }, []);
 
   const [nombre, setNombre] = useState('');
   // Solo guardamos los números; el prefijo "UP" es fijo (ej. UP240231)
@@ -208,6 +224,37 @@ export default function RegistrarPaciente() {
             </div>
           </form>
         </Tarjeta>
+
+        {/* Patrón formulario + lista: los últimos dados de alta */}
+        {recientes.length > 0 && (
+          <Tarjeta className="mt-6">
+            <header className="border-b border-marino-100 px-5 py-4">
+              <h2 className="text-[15px] font-semibold tracking-tight text-marino-800">
+                Registrados recientemente
+              </h2>
+            </header>
+            <ul className="divide-y divide-marino-50">
+              {recientes.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/expediente/${p.id}`)}
+                    className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-marino-50"
+                  >
+                    <CirculoIniciales nombre={p.nombre} tamano="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-marino-900">
+                        {p.nombre}
+                      </span>
+                      <span className="block text-sm text-marino-500">{p.matricula}</span>
+                    </span>
+                    <ArrowRight size={16} className="shrink-0 text-marino-300" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Tarjeta>
+        )}
       </ContenedorPagina>
     </Layout>
   );

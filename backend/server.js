@@ -125,7 +125,8 @@ app.post('/login', async (req, res) => {
         return res.status(400).json({ mensaje: 'Usuario y contraseña son obligatorios' });
     }
 
-    const sql = 'SELECT * FROM enfermeras WHERE usuario = ?';
+    // Las cuentas eliminadas (soft-delete) ya no pueden iniciar sesión
+    const sql = 'SELECT * FROM enfermeras WHERE usuario = ? AND eliminado_en IS NULL';
 
     db.query(sql, [usuario], async (error, resultados) => {
         if (error) {
@@ -177,7 +178,8 @@ app.use('/api', verificarToken);
 app.get('/api/pacientes/:matricula', (req, res) => {
     const { matricula } = req.params;
 
-    const sql = 'SELECT * FROM pacientes WHERE matricula = ?';
+    // Los pacientes eliminados (soft-delete) no aparecen en la búsqueda
+    const sql = 'SELECT * FROM pacientes WHERE matricula = ? AND eliminado_en IS NULL';
 
     db.query(sql, [matricula], (error, resultados) => {
         if (error) {
@@ -198,7 +200,7 @@ app.get('/api/pacientes/:matricula', (req, res) => {
 app.get('/api/pacientes/:id/expediente', (req, res) => {
     const { id } = req.params;
 
-    const sqlPaciente = 'SELECT * FROM pacientes WHERE id = ?';
+    const sqlPaciente = 'SELECT * FROM pacientes WHERE id = ? AND eliminado_en IS NULL';
 
     db.query(sqlPaciente, [id], (error, pacientes) => {
         if (error) {
@@ -292,7 +294,7 @@ app.patch('/api/pacientes/:id/alergias', (req, res) => {
     const { id } = req.params;
     const { alergias, enfermedades_cronicas } = req.body;
 
-    const sql = 'UPDATE pacientes SET alergias = ?, enfermedades_cronicas = ? WHERE id = ?';
+    const sql = 'UPDATE pacientes SET alergias = ?, enfermedades_cronicas = ? WHERE id = ? AND eliminado_en IS NULL';
 
     db.query(sql, [alergias || null, enfermedades_cronicas || null, id], (error, resultado) => {
         if (error) {
@@ -323,8 +325,8 @@ app.post('/api/consultas', (req, res) => {
         return res.status(400).json({ mensaje: 'Falta el id del paciente' });
     }
 
-    // Verificamos que el paciente exista
-    db.query('SELECT id FROM pacientes WHERE id = ?', [id_paciente], (error, pacientes) => {
+    // Verificamos que el paciente exista (y no esté eliminado)
+    db.query('SELECT id FROM pacientes WHERE id = ? AND eliminado_en IS NULL', [id_paciente], (error, pacientes) => {
         if (error) {
             return res.status(500).json({ mensaje: 'Error en el servidor' });
         }
@@ -505,7 +507,7 @@ app.patch('/api/pacientes/:id/fecha-nacimiento', (req, res) => {
         return res.status(400).json({ mensaje: 'La fecha de nacimiento no puede ser futura' });
     }
 
-    const sql = 'UPDATE pacientes SET fecha_nacimiento = ? WHERE id = ?';
+    const sql = 'UPDATE pacientes SET fecha_nacimiento = ? WHERE id = ? AND eliminado_en IS NULL';
 
     db.query(sql, [fecha_nacimiento, id], (error, resultado) => {
         if (error) {
@@ -531,15 +533,16 @@ app.get('/api/dashboard/resumen', async (req, res) => {
         const dbp = db.promise();
 
         const [[{ total_pacientes }]] = await dbp.query(
-            'SELECT COUNT(*) AS total_pacientes FROM pacientes'
+            'SELECT COUNT(*) AS total_pacientes FROM pacientes WHERE eliminado_en IS NULL'
         );
         const [[{ consultas_hoy }]] = await dbp.query(
             'SELECT COUNT(*) AS consultas_hoy FROM consultas WHERE DATE(hora_entrada) = CURDATE()'
         );
         const [[{ pacientes_con_alertas }]] = await dbp.query(
             `SELECT COUNT(*) AS pacientes_con_alertas FROM pacientes
-              WHERE (alergias IS NOT NULL AND alergias <> '')
-                 OR (enfermedades_cronicas IS NOT NULL AND enfermedades_cronicas <> '')`
+              WHERE eliminado_en IS NULL
+                AND ((alergias IS NOT NULL AND alergias <> '')
+                 OR (enfermedades_cronicas IS NOT NULL AND enfermedades_cronicas <> ''))`
         );
         const [[{ stock_bajo }]] = await dbp.query(
             'SELECT COUNT(*) AS stock_bajo FROM medicamentos WHERE cantidad < cantidad_minima'
@@ -552,6 +555,7 @@ app.get('/api/dashboard/resumen', async (req, res) => {
                     p.nombre AS paciente, p.id AS id_paciente
                FROM consultas c
                JOIN pacientes p ON p.id = c.id_paciente
+              WHERE p.eliminado_en IS NULL
               ORDER BY c.hora_entrada DESC
               LIMIT 5`
         );
@@ -567,6 +571,81 @@ app.get('/api/dashboard/resumen', async (req, res) => {
     } catch (error) {
         res.status(500).json({ mensaje: 'Error en el servidor' });
     }
+});
+
+// ============================================================
+//  REDISEÑO UI — Listas y eliminación (soft-delete)
+// ============================================================
+// El "borrado" nunca destruye la fila: solo marca eliminado_en = NOW().
+// Los expedientes e historiales se conservan en la BD por si hay que
+// revisarlos o restaurarlos (basta poner eliminado_en en NULL).
+
+// --- Lista del personal de enfermería (solo admin) ---
+// GET /api/enfermeras — nunca devuelve el hash de la contraseña
+app.get('/api/enfermeras', soloAdmin, (req, res) => {
+    const sql = `SELECT id, nombre, usuario, correo, rol FROM enfermeras
+                  WHERE eliminado_en IS NULL ORDER BY nombre`;
+
+    db.query(sql, (error, resultados) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error en el servidor' });
+        }
+        res.status(200).json(resultados);
+    });
+});
+
+// --- Últimos pacientes dados de alta ---
+// GET /api/pacientes-recientes (ruta propia para no chocar con /api/pacientes/:matricula)
+app.get('/api/pacientes-recientes', (req, res) => {
+    const sql = `SELECT id, nombre, matricula FROM pacientes
+                  WHERE eliminado_en IS NULL ORDER BY id DESC LIMIT 5`;
+
+    db.query(sql, (error, resultados) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error en el servidor' });
+        }
+        res.status(200).json(resultados);
+    });
+});
+
+// --- Eliminar (soft-delete) un paciente (solo admin) ---
+// DELETE /api/pacientes/:id
+app.delete('/api/pacientes/:id', soloAdmin, (req, res) => {
+    const { id } = req.params;
+
+    const sql = 'UPDATE pacientes SET eliminado_en = NOW() WHERE id = ? AND eliminado_en IS NULL';
+
+    db.query(sql, [id], (error, resultado) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error al eliminar el paciente' });
+        }
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+        }
+        res.status(200).json({ mensaje: 'Paciente eliminado correctamente' });
+    });
+});
+
+// --- Eliminar (soft-delete) una enfermera (solo admin) ---
+// DELETE /api/enfermeras/:id — nadie puede eliminar su propia cuenta
+app.delete('/api/enfermeras/:id', soloAdmin, (req, res) => {
+    const { id } = req.params;
+
+    if (Number(id) === req.enfermera.id) {
+        return res.status(400).json({ mensaje: 'No puedes eliminar tu propia cuenta' });
+    }
+
+    const sql = 'UPDATE enfermeras SET eliminado_en = NOW() WHERE id = ? AND eliminado_en IS NULL';
+
+    db.query(sql, [id], (error, resultado) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error al eliminar la enfermera' });
+        }
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({ mensaje: 'Enfermera no encontrada' });
+        }
+        res.status(200).json({ mensaje: 'Enfermera eliminada correctamente' });
+    });
 });
 
 // --- Iniciar el servidor ---

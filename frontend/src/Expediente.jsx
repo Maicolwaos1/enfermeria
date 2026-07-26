@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill, Trash2 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
-import { Tarjeta, Etiqueta, Entrada, Area, Selector, Boton, CirculoIniciales, ModalConfirmacion } from './ui';
+import { Tarjeta, Etiqueta, Entrada, Area, Selector, Boton, CirculoIniciales, ModalConfirmacion, ComboMultiple } from './ui';
+import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES } from './catalogos';
 
 // "02/07/2026" para la fecha de nacimiento (sin la hora del ISO)
 function formatearFecha(valor) {
@@ -416,24 +417,24 @@ export default function Expediente() {
 
             {editando ? (
               <div className="space-y-3">
-                <label className="block">
+                <div className="block">
                   <Etiqueta>Alergias</Etiqueta>
-                  <Area
-                    rows={2}
-                    placeholder="Ej. penicilina, nueces"
+                  <ComboMultiple
+                    opciones={ALERGIAS_COMUNES}
                     value={alergias}
-                    onChange={(e) => setAlergias(e.target.value)}
+                    onChange={setAlergias}
+                    placeholder="Buscar o escribir alergia…"
                   />
-                </label>
-                <label className="block">
+                </div>
+                <div className="block">
                   <Etiqueta>Enfermedades crónicas</Etiqueta>
-                  <Area
-                    rows={2}
-                    placeholder="Ej. asma, diabetes"
+                  <ComboMultiple
+                    opciones={ENFERMEDADES_CRONICAS_COMUNES}
                     value={enfermedadesCronicas}
-                    onChange={(e) => setEnfermedadesCronicas(e.target.value)}
+                    onChange={setEnfermedadesCronicas}
+                    placeholder="Buscar o escribir enfermedad…"
                   />
-                </label>
+                </div>
                 <div className="flex justify-end gap-2">
                   <Boton variante="suave" onClick={() => setEditando(false)}>
                     Cancelar

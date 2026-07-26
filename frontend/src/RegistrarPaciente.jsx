@@ -4,9 +4,10 @@ import { UserPlus, ArrowRight } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
-  ContenedorPagina, EncabezadoPagina, Tarjeta, Etiqueta, Entrada, Area,
-  EntradaConPrefijo, ToggleSiNo, Boton, CirculoIniciales,
+  ContenedorPagina, EncabezadoPagina, Tarjeta, Etiqueta, Entrada,
+  EntradaConPrefijo, ToggleSiNo, Boton, CirculoIniciales, ComboMultiple,
 } from './ui';
+import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES } from './catalogos';
 
 export default function RegistrarPaciente() {
   const navigate = useNavigate();
@@ -185,13 +186,14 @@ export default function RegistrarPaciente() {
                   alCambiar={(v) => { setTieneAlergias(v); if (!v) setAlergias(''); }}
                 />
                 {tieneAlergias && (
-                  <Area
-                    className="mt-2"
-                    rows={2}
-                    placeholder="¿Cuáles? (ej. penicilina, nueces)"
-                    value={alergias}
-                    onChange={(e) => setAlergias(e.target.value)}
-                  />
+                  <div className="mt-2">
+                    <ComboMultiple
+                      opciones={ALERGIAS_COMUNES}
+                      value={alergias}
+                      onChange={setAlergias}
+                      placeholder="Buscar o escribir alergia…"
+                    />
+                  </div>
                 )}
               </div>
               <div>
@@ -201,13 +203,14 @@ export default function RegistrarPaciente() {
                   alCambiar={(v) => { setTieneCronicas(v); if (!v) setEnfermedadesCronicas(''); }}
                 />
                 {tieneCronicas && (
-                  <Area
-                    className="mt-2"
-                    rows={2}
-                    placeholder="¿Cuáles? (ej. asma, diabetes)"
-                    value={enfermedadesCronicas}
-                    onChange={(e) => setEnfermedadesCronicas(e.target.value)}
-                  />
+                  <div className="mt-2">
+                    <ComboMultiple
+                      opciones={ENFERMEDADES_CRONICAS_COMUNES}
+                      value={enfermedadesCronicas}
+                      onChange={setEnfermedadesCronicas}
+                      placeholder="Buscar o escribir enfermedad…"
+                    />
+                  </div>
                 )}
               </div>
             </div>

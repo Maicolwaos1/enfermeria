@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { PillBottle, TriangleAlert, Plus, X } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
-import { TarjetaMetrica, Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina } from './ui';
+import { TarjetaMetrica, Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina, ComboSimple } from './ui';
+import { MEDICAMENTOS_COMUNES } from './catalogos';
 
 // Badge de estado del stock por fila
 function BadgeEstado({ enStockBajo }) {
@@ -177,15 +178,15 @@ export default function Inventario() {
         {mostrarFormulario && (
           <form onSubmit={agregarMedicamento} className="border-b border-marino-100 bg-marino-50/50 px-5 py-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <label className="block sm:col-span-3">
+              <div className="block sm:col-span-3">
                 <Etiqueta>Nombre *</Etiqueta>
-                <Entrada
-                  type="text"
-                  placeholder="Ej. paracetamol 500 mg"
+                <ComboSimple
+                  opciones={MEDICAMENTOS_COMUNES}
                   value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
+                  onChange={setNombre}
+                  placeholder="Buscar o escribir medicamento…"
                 />
-              </label>
+              </div>
               <label className="block">
                 <Etiqueta>Cantidad inicial</Etiqueta>
                 <Entrada

@@ -37,8 +37,8 @@
    Paleta (index.css): marino = navegación/texto · salud = acción ·
    rojo/ámbar = SOLO alertas (stock bajo, alergias, en curso).
    ============================================================ */
-import React from 'react';
-import { TriangleAlert } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { TriangleAlert, X, Plus } from 'lucide-react';
 
 // ---------- 1. Contenedor de página ----------
 const ANCHOS = {
@@ -108,6 +108,138 @@ export function EntradaConPrefijo({ prefijo, className = '', ...props }) {
         className={`w-full border-0 bg-transparent px-2 py-2.5 text-sm text-marino-800 placeholder:text-marino-400 focus:ring-0 ${className}`}
         {...props}
       />
+    </div>
+  );
+}
+
+// ---------- Comboboxes con autocompletado ----------
+// Hook interno: cierra el desplegable al hacer clic fuera del componente.
+function useCerrarFuera(alCerrar) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const fuera = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) alCerrar();
+    };
+    document.addEventListener('mousedown', fuera);
+    return () => document.removeEventListener('mousedown', fuera);
+  }, [alCerrar]);
+  return ref;
+}
+
+// Selección MÚLTIPLE con chips (alergias, enfermedades crónicas).
+// value / onChange trabajan con un string separado por comas para no
+// cambiar el formato con que se guardan estos campos en la BD.
+export function ComboMultiple({ opciones = [], value = '', onChange, placeholder = 'Buscar o escribir…' }) {
+  const [texto, setTexto] = useState('');
+  const [abierto, setAbierto] = useState(false);
+  const ref = useCerrarFuera(() => setAbierto(false));
+
+  const seleccion = value.split(',').map((s) => s.trim()).filter(Boolean);
+  const yaEsta = (v) => seleccion.some((s) => s.toLowerCase() === v.trim().toLowerCase());
+
+  const agregar = (item) => {
+    const limpio = item.trim();
+    if (limpio && !yaEsta(limpio)) onChange([...seleccion, limpio].join(', '));
+    setTexto('');
+  };
+  const quitar = (item) => onChange(seleccion.filter((s) => s !== item).join(', '));
+
+  const filtradas = opciones.filter(
+    (o) => o.toLowerCase().includes(texto.toLowerCase()) && !yaEsta(o)
+  );
+  const puedeCrear =
+    texto.trim() && !opciones.some((o) => o.toLowerCase() === texto.trim().toLowerCase()) && !yaEsta(texto);
+
+  return (
+    <div className="relative" ref={ref}>
+      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-marino-200 bg-white p-2 focus-within:border-salud-500 focus-within:ring-1 focus-within:ring-salud-500">
+        {seleccion.map((item) => (
+          <span
+            key={item}
+            className="inline-flex items-center gap-1 rounded-full bg-salud-50 px-2.5 py-0.5 text-xs font-medium text-salud-700"
+          >
+            {item}
+            <button type="button" onClick={() => quitar(item)} className="text-salud-500 hover:text-salud-800">
+              <X size={12} strokeWidth={2.5} />
+            </button>
+          </span>
+        ))}
+        <input
+          className="min-w-[8rem] flex-1 border-0 p-0 text-sm text-marino-800 placeholder:text-marino-400 focus:ring-0"
+          placeholder={seleccion.length ? '' : placeholder}
+          value={texto}
+          onChange={(e) => { setTexto(e.target.value); setAbierto(true); }}
+          onFocus={() => setAbierto(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); if (texto.trim()) agregar(texto); }
+            if (e.key === 'Backspace' && !texto && seleccion.length) quitar(seleccion[seleccion.length - 1]);
+          }}
+        />
+      </div>
+
+      {abierto && (filtradas.length > 0 || puedeCrear) && (
+        <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-marino-200 bg-white py-1 shadow-lg">
+          {puedeCrear && (
+            <li>
+              <button
+                type="button"
+                onClick={() => agregar(texto)}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-salud-700 hover:bg-marino-50"
+              >
+                <Plus size={14} strokeWidth={2.5} /> Agregar “{texto.trim()}”
+              </button>
+            </li>
+          )}
+          {filtradas.map((o) => (
+            <li key={o}>
+              <button
+                type="button"
+                onClick={() => agregar(o)}
+                className="w-full px-3 py-2 text-left text-sm text-marino-700 hover:bg-marino-50"
+              >
+                {o}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// Selección SIMPLE (nombre de medicamento al dar de alta en inventario).
+// El input ES el valor: escribir es texto libre; el desplegable sugiere
+// opciones comunes que coinciden con lo escrito.
+export function ComboSimple({ opciones = [], value = '', onChange, placeholder = 'Buscar o escribir…' }) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useCerrarFuera(() => setAbierto(false));
+
+  const filtradas = opciones.filter((o) => o.toLowerCase().includes((value || '').toLowerCase()));
+
+  return (
+    <div className="relative" ref={ref}>
+      <input
+        className={`${CLASE_CAMPO}`}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => { onChange(e.target.value); setAbierto(true); }}
+        onFocus={() => setAbierto(true)}
+      />
+      {abierto && filtradas.length > 0 && (
+        <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-marino-200 bg-white py-1 shadow-lg">
+          {filtradas.map((o) => (
+            <li key={o}>
+              <button
+                type="button"
+                onClick={() => { onChange(o); setAbierto(false); }}
+                className="w-full px-3 py-2 text-left text-sm text-marino-700 hover:bg-marino-50"
+              >
+                {o}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

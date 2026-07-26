@@ -3,7 +3,7 @@ import { PillBottle, TriangleAlert, Plus, X } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import { TarjetaMetrica, Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina, ComboSimple } from './ui';
-import { MEDICAMENTOS_COMUNES } from './catalogos';
+import { MEDICAMENTOS_COMUNES, UNIDADES_COMUNES } from './catalogos';
 
 // Badge de estado del stock por fila
 function BadgeEstado({ enStockBajo }) {
@@ -28,7 +28,8 @@ export default function Inventario() {
   const [nombre, setNombre] = useState('');
   const [cantidad, setCantidad] = useState('');
   const [unidad, setUnidad] = useState('');
-  const [cantidadMinima, setCantidadMinima] = useState('');
+  // La cantidad mínima arranca en 1 (mínimo razonable para alertar de stock)
+  const [cantidadMinima, setCantidadMinima] = useState('1');
   const [guardando, setGuardando] = useState(false);
 
   // Edición de la cantidad de una fila
@@ -93,7 +94,7 @@ export default function Inventario() {
       setNombre('');
       setCantidad('');
       setUnidad('');
-      setCantidadMinima('');
+      setCantidadMinima('1');
       setMostrarFormulario(false);
       await cargarInventario();
     } catch (error) {
@@ -188,7 +189,7 @@ export default function Inventario() {
                 />
               </div>
               <label className="block">
-                <Etiqueta>Cantidad inicial</Etiqueta>
+                <Etiqueta>Cantidad en existencia</Etiqueta>
                 <Entrada
                   type="text"
                   inputMode="numeric"
@@ -197,15 +198,15 @@ export default function Inventario() {
                   onChange={(e) => setCantidad(e.target.value.replace(/\D/g, ''))}
                 />
               </label>
-              <label className="block">
+              <div className="block">
                 <Etiqueta>Unidad</Etiqueta>
-                <Entrada
-                  type="text"
-                  placeholder="tabletas, ml, piezas…"
+                <ComboSimple
+                  opciones={UNIDADES_COMUNES}
                   value={unidad}
-                  onChange={(e) => setUnidad(e.target.value)}
+                  onChange={setUnidad}
+                  placeholder="Buscar o escribir unidad…"
                 />
-              </label>
+              </div>
               <label className="block">
                 <Etiqueta>Cantidad mínima</Etiqueta>
                 <Entrada

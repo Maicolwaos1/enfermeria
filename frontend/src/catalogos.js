@@ -53,6 +53,23 @@ export const ENFERMEDADES_CRONICAS_COMUNES = [
   'Ansiedad',
 ];
 
+export const UNIDADES_COMUNES = [
+  'Piezas',
+  'Tabletas',
+  'Cápsulas',
+  'Comprimidos',
+  'Sobres',
+  'Frascos',
+  'Ampolletas',
+  'Mililitros (ml)',
+  'Gotas',
+  'Parches',
+  'Cajas',
+  'Tubos',
+  'Rollos',
+  'Pares',
+];
+
 export const MEDICAMENTOS_COMUNES = [
   'Paracetamol',
   'Ibuprofeno',

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill, Trash2 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
-import { Tarjeta, Etiqueta, Entrada, Area, Boton, CirculoIniciales, ModalConfirmacion } from './ui';
+import { Tarjeta, Etiqueta, Entrada, Area, Selector, Boton, CirculoIniciales, ModalConfirmacion } from './ui';
 
 // "02/07/2026" para la fecha de nacimiento (sin la hora del ISO)
 function formatearFecha(valor) {
@@ -70,8 +70,12 @@ export default function Expediente() {
   const [cerrando, setCerrando] = useState(false);
   const [diagnostico, setDiagnostico] = useState('');
   const [notas, setNotas] = useState('');
-  const [medicamento, setMedicamento] = useState('');
   const [errorConsulta, setErrorConsulta] = useState('');
+  // Medicamento recetado: se elige del inventario y se descuenta del stock
+  const [medicamentos, setMedicamentos] = useState([]);
+  const [idMedicamento, setIdMedicamento] = useState('');
+  const [cantidadRecetada, setCantidadRecetada] = useState('1');
+  const [avisoStock, setAvisoStock] = useState('');
 
   // La consulta "en curso" es la que todavía no tiene hora de salida
   const consultaAbierta = consultas.find((c) => !c.hora_salida);
@@ -98,6 +102,20 @@ export default function Expediente() {
   useEffect(() => {
     cargarExpediente();
   }, [cargarExpediente]);
+
+  // Inventario disponible para recetar al cerrar una consulta
+  useEffect(() => {
+    const cargarMedicamentos = async () => {
+      try {
+        const respuesta = await apiFetch('/api/medicamentos');
+        const datos = await respuesta.json();
+        if (respuesta.ok) setMedicamentos(datos);
+      } catch (error) {
+        // Si falla, el desplegable queda vacío pero la consulta se puede cerrar
+      }
+    };
+    cargarMedicamentos();
+  }, []);
 
   // Abrir el formulario de edición con los valores actuales
   const abrirEdicion = () => {
@@ -227,7 +245,8 @@ export default function Expediente() {
       // Limpiamos el formulario y recargamos el expediente para ver la consulta
       setDiagnostico('');
       setNotas('');
-      setMedicamento('');
+      setIdMedicamento('');
+      setCantidadRecetada('1');
       await cargarExpediente();
     } catch (error) {
       setErrorConsulta('No se pudo conectar con el servidor');
@@ -252,7 +271,9 @@ export default function Expediente() {
         body: JSON.stringify({
           diagnostico,
           notas,
-          medicamento_recetado: medicamento,
+          // Si se eligió un medicamento del inventario, el backend descuenta el stock
+          id_medicamento: idMedicamento ? Number(idMedicamento) : null,
+          cantidad_recetada: idMedicamento ? Number(cantidadRecetada) : null,
         }),
       });
 
@@ -263,6 +284,8 @@ export default function Expediente() {
         return;
       }
 
+      // Aviso de stock (agotado / insuficiente) si el backend lo devolvió
+      setAvisoStock(datos.aviso || '');
       await cargarExpediente();
     } catch (error) {
       setErrorConsulta('No se pudo conectar con el servidor');
@@ -447,6 +470,14 @@ export default function Expediente() {
 
         {/* Columna derecha: consulta actual + historial */}
         <div className="space-y-6 xl:col-span-2">
+          {/* Aviso de stock tras recetar (agotado / insuficiente) */}
+          {avisoStock && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+              <TriangleAlert size={17} className="mt-0.5 shrink-0 text-amber-600" />
+              <p className="text-sm text-amber-800">{avisoStock}</p>
+            </div>
+          )}
+
           {/* Consulta (Sprint 5): iniciar o atender/cerrar la que está en curso */}
           <Tarjeta className="p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -481,13 +512,30 @@ export default function Expediente() {
                 </label>
                 <label className="block">
                   <Etiqueta>Medicamento recetado (opcional)</Etiqueta>
-                  <Entrada
-                    type="text"
-                    placeholder="Ej. paracetamol 500 mg"
-                    value={medicamento}
-                    onChange={(e) => setMedicamento(e.target.value)}
-                  />
+                  <Selector
+                    value={idMedicamento}
+                    onChange={(e) => setIdMedicamento(e.target.value)}
+                  >
+                    <option value="">Ninguno</option>
+                    {medicamentos.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.nombre} — {m.cantidad} {m.unidad}
+                      </option>
+                    ))}
+                  </Selector>
                 </label>
+                {idMedicamento && (
+                  <label className="block">
+                    <Etiqueta>Cantidad a descontar</Etiqueta>
+                    <Entrada
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="1"
+                      value={cantidadRecetada}
+                      onChange={(e) => setCantidadRecetada(e.target.value.replace(/\D/g, ''))}
+                    />
+                  </label>
+                )}
                 <div className="flex items-end justify-end sm:col-span-2">
                   <Boton onClick={cerrarConsulta} disabled={cerrando}>
                     {cerrando ? 'Cerrando…' : 'Cerrar consulta'}

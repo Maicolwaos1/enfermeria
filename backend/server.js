@@ -360,36 +360,75 @@ app.post('/api/consultas', (req, res) => {
 
 // --- Tarea 3: Cerrar una consulta ---
 // PATCH /api/consultas/:id/cerrar
-// Recibe: diagnostico (obligatorio), notas y medicamento_recetado (opcionales).
-// Registra la hora de salida automáticamente. Solo cierra consultas en curso.
-app.patch('/api/consultas/:id/cerrar', (req, res) => {
+// Recibe: diagnostico (obligatorio), notas (opcional) y, si se recetó un
+// medicamento del inventario, id_medicamento + cantidad_recetada.
+// Registra la hora de salida automáticamente y, si hubo medicamento,
+// descuenta la cantidad del stock (Sprint 7). Solo cierra consultas en curso.
+app.patch('/api/consultas/:id/cerrar', async (req, res) => {
     const { id } = req.params;
-    const { diagnostico, notas, medicamento_recetado } = req.body;
+    const { diagnostico, notas, id_medicamento, cantidad_recetada } = req.body;
 
     if (!diagnostico || !diagnostico.trim()) {
         return res.status(400).json({ mensaje: 'El diagnóstico es obligatorio para cerrar la consulta' });
     }
 
-    const sql = `
-        UPDATE consultas
-           SET hora_salida = NOW(), diagnostico = ?, notas = ?, medicamento_recetado = ?
-         WHERE id = ? AND hora_salida IS NULL
-    `;
+    try {
+        const dbp = db.promise();
 
-    const valores = [diagnostico.trim(), notas || null, medicamento_recetado || null, id];
-
-    db.query(sql, valores, (error, resultado) => {
-        if (error) {
-            return res.status(500).json({ mensaje: 'Error al cerrar la consulta' });
-        }
-
-        // Si no se actualizó ninguna fila, la consulta no existe o ya estaba cerrada
-        if (resultado.affectedRows === 0) {
+        // La consulta debe existir y seguir en curso
+        const [abiertas] = await dbp.query(
+            'SELECT id FROM consultas WHERE id = ? AND hora_salida IS NULL',
+            [id]
+        );
+        if (abiertas.length === 0) {
             return res.status(404).json({ mensaje: 'La consulta no existe o ya fue cerrada' });
         }
 
-        res.status(200).json({ mensaje: 'Consulta cerrada correctamente' });
-    });
+        let medicamentoTexto = null; // lo que se guarda en la consulta (para el historial)
+        let aviso = null;            // aviso de stock para el frontend (agotado/insuficiente)
+
+        // Si se recetó un medicamento del inventario, se descuenta del stock
+        if (id_medicamento) {
+            const cantidad =
+                Number.isInteger(Number(cantidad_recetada)) && Number(cantidad_recetada) > 0
+                    ? Number(cantidad_recetada)
+                    : 1;
+
+            const [meds] = await dbp.query(
+                'SELECT nombre, cantidad, unidad FROM medicamentos WHERE id = ?',
+                [id_medicamento]
+            );
+            if (meds.length === 0) {
+                return res.status(404).json({ mensaje: 'El medicamento recetado no existe en el inventario' });
+            }
+            const med = meds[0];
+
+            // Descuento atómico con tope en 0 (nunca queda stock negativo)
+            await dbp.query(
+                'UPDATE medicamentos SET cantidad = GREATEST(0, cantidad - ?) WHERE id = ?',
+                [cantidad, id_medicamento]
+            );
+
+            medicamentoTexto = cantidad > 1 ? `${med.nombre} (×${cantidad})` : med.nombre;
+
+            if (cantidad > med.cantidad) {
+                aviso = `Se recetaron ${cantidad} de ${med.nombre} pero solo había ${med.cantidad}. El stock quedó en 0.`;
+            } else if (med.cantidad - cantidad === 0) {
+                aviso = `${med.nombre} quedó agotado (stock en 0).`;
+            }
+        }
+
+        await dbp.query(
+            `UPDATE consultas
+                SET hora_salida = NOW(), diagnostico = ?, notas = ?, medicamento_recetado = ?
+              WHERE id = ? AND hora_salida IS NULL`,
+            [diagnostico.trim(), notas || null, medicamentoTexto, id]
+        );
+
+        res.status(200).json({ mensaje: 'Consulta cerrada correctamente', aviso });
+    } catch (error) {
+        res.status(500).json({ mensaje: 'Error al cerrar la consulta' });
+    }
 });
 
 // ============================================================

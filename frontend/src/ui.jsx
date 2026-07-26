@@ -90,6 +90,15 @@ export function Area({ invalido = false, className = '', ...props }) {
   );
 }
 
+// Desplegable (select nativo) con el mismo borde/focus que Entrada
+export function Selector({ className = '', children, ...props }) {
+  return (
+    <select className={`${CLASE_CAMPO} ${className}`} {...props}>
+      {children}
+    </select>
+  );
+}
+
 // Campo con prefijo fijo (la matrícula "UP"): mismo borde/focus que Entrada
 export function EntradaConPrefijo({ prefijo, className = '', ...props }) {
   return (

@@ -1,46 +1,35 @@
 /* ============================================================
-   SISTEMA DE UI COMPARTIDO — reglas fijas de todo el frontend
+   SISTEMA DE UI COMPARTIDO — única fuente de verdad del frontend
    ============================================================
-   Estas reglas viven SOLO aquí. Ninguna pantalla define sus propios
-   anchos, labels, inputs ni botones: importa estos componentes.
+   Reglas de DESIGN_PLAN §3-§5. Ninguna pantalla define su propio
+   botón, input, tarjeta ni badge: todo se importa de aquí.
 
-   1. CONTENEDOR DE PÁGINA (<ContenedorPagina ancho="...">)
-      - "sm"  = max 640px -> formularios simples (Login, Buscar)
-      - "md"  = max 720px -> formularios con grid de 2 columnas
-                            (Registrar paciente, Crear enfermera)
-      - "full" (default)  -> dashboards a lo ancho (Inicio, Inventario,
-                            Expediente)
-
-   2. LABELS (<Etiqueta>): sentence case ("Nombre completo", nunca
-      "NOMBRE COMPLETO"). text-sm, color secundario (marino-500),
-      peso normal. La etiqueta jamás va en negritas ni mayúsculas.
-
-   3. INPUTS (<Entrada> / <Area>): borde gris tenue por defecto
-      (marino-200); el color de acento aparece SOLO en focus.
-      El borde rojo existe únicamente como estado de error de
-      validación (prop `invalido`).
-
-   4. SÍ/NO (<ToggleSiNo>): segmented control de dos botones pill;
-      nada de radios nativos del navegador.
-
-   5. BOTONES (<Boton>): todos los CTAs miden igual (px-5 py-2.5,
-      rounded-lg, text-sm font-medium). Variantes:
-      - primario  (default): fondo salud-600 -> acciones principales
-      - contorno: borde, para acciones secundarias
-      - suave: gris marino, para cancelar
-      tamano="sm" solo para botones dentro de tablas.
-
-   6. TARJETAS (<Tarjeta>): borde marino-100, radio xl, sombra sm.
-      <TarjetaMetrica> es la única tarjeta de métrica del sistema
-      (Inicio e Inventario usan exactamente la misma).
-
-   Paleta (index.css): marino = navegación/texto · salud = acción ·
-   rojo/ámbar = SOLO alertas (stock bajo, alergias, en curso).
+   COLOR      tinta (texto, bordes, superficies) · eucalipto (acción)
+              aviso (stock bajo, consulta en curso) · urgente (alergias,
+              acciones destructivas). Cero colores literales.
+   FORMA      rounded-control para controles, rounded-panel para
+              tarjetas, modales y dropdowns. rounded-full solo en chips
+              de selección y círculos de iniciales.
+   ELEVACIÓN  sin sombra, salvo lo que flota (dropdown y modal), que usa
+              SOMBRA_FLOTANTE.
+   FOCO       todo control interactivo lleva ANILLO_FOCO.
+   TEXTO      títulos en font-titulo; los datos que se comparan o suman
+              (matrículas, cantidades, fechas, horas) con la clase .dato.
+   ANCHOS     ContenedorPagina: sm 640px (Login, Buscar) · md 720px
+              (formularios de 2 columnas) · full (dashboards).
    ============================================================ */
 import React, { useState, useRef, useEffect } from 'react';
 import { TriangleAlert, X, Plus } from 'lucide-react';
 
-// ---------- 1. Contenedor de página ----------
+// Anillo de foco visible: obligatorio en todo control interactivo (§4)
+const ANILLO_FOCO =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 ' +
+  'focus-visible:ring-offset-2 focus-visible:ring-offset-papel';
+
+// Única sombra del sistema, solo para lo que flota sobre la página (§4)
+const SOMBRA_FLOTANTE = 'shadow-[0_8px_24px_-6px_rgba(26,28,24,0.18)]';
+
+// ---------- 1. Contenedor y encabezado de página ----------
 const ANCHOS = {
   sm: 'max-w-[640px]',
   md: 'max-w-[720px]',
@@ -51,26 +40,31 @@ export function ContenedorPagina({ ancho = 'full', children }) {
   return <div className={ANCHOS[ancho] || ''}>{children}</div>;
 }
 
-// Encabezado estándar de página: título + línea de contexto
+// Título de pantalla + una línea de contexto. El título va en sentence
+// case (lo decide cada pantalla) y en la fuente condensada.
 export function EncabezadoPagina({ titulo, contexto }) {
   return (
     <header className="mb-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-marino-900">{titulo}</h1>
-      {contexto && <p className="mt-0.5 text-sm text-marino-500">{contexto}</p>}
+      <h1 className="font-titulo text-xl font-semibold tracking-tight text-tinta-900">{titulo}</h1>
+      {contexto && <p className="mt-0.5 text-sm text-tinta-500">{contexto}</p>}
     </header>
   );
 }
 
 // ---------- 2. Labels ----------
+// (§7 la convertirá en <label htmlFor> real durante la pasada de accesibilidad)
 export function Etiqueta({ children }) {
-  return <span className="mb-1 block text-sm font-normal text-marino-600">{children}</span>;
+  return <span className="mb-1 block text-sm font-normal text-tinta-600">{children}</span>;
 }
 
-// ---------- 3. Inputs ----------
+// ---------- 3. Campos ----------
+// Padding explícito para que TODOS los campos midan igual lado a lado:
+// Entrada, Area, Selector, EntradaConPrefijo y los dos comboboxes.
 const CLASE_CAMPO =
-  'w-full rounded-lg border-marino-200 text-sm text-marino-800 placeholder:text-marino-400 ' +
-  'focus:border-salud-500 focus:ring-salud-500';
-const CLASE_CAMPO_INVALIDO = 'border-red-400 focus:border-red-500 focus:ring-red-500';
+  'w-full rounded-control border border-tinta-200 bg-hoja px-3 py-2 text-sm text-tinta-800 ' +
+  'placeholder:text-tinta-400 focus:border-eucalipto-500 focus:ring-1 focus:ring-eucalipto-500';
+const CLASE_CAMPO_INVALIDO =
+  'border-urgente-600 focus:border-urgente-600 focus:ring-urgente-600';
 
 export function Entrada({ invalido = false, className = '', ...props }) {
   return (
@@ -90,7 +84,6 @@ export function Area({ invalido = false, className = '', ...props }) {
   );
 }
 
-// Desplegable (select nativo) con el mismo borde/focus que Entrada
 export function Selector({ className = '', children, ...props }) {
   return (
     <select className={`${CLASE_CAMPO} ${className}`} {...props}>
@@ -99,13 +92,13 @@ export function Selector({ className = '', children, ...props }) {
   );
 }
 
-// Campo con prefijo fijo (la matrícula "UP"): mismo borde/focus que Entrada
+// Campo con prefijo fijo (la matrícula "UP"). Misma altura que Entrada.
 export function EntradaConPrefijo({ prefijo, className = '', ...props }) {
   return (
-    <div className="flex items-center overflow-hidden rounded-lg border border-marino-200 bg-white focus-within:border-salud-500 focus-within:ring-1 focus-within:ring-salud-500">
-      <span className="pl-3 text-sm font-semibold text-marino-500">{prefijo}</span>
+    <div className="flex items-center rounded-control border border-tinta-200 bg-hoja focus-within:border-eucalipto-500 focus-within:ring-1 focus-within:ring-eucalipto-500">
+      <span className="dato pl-3 text-sm font-medium text-tinta-500">{prefijo}</span>
       <input
-        className={`w-full border-0 bg-transparent px-2 py-2.5 text-sm text-marino-800 placeholder:text-marino-400 focus:ring-0 ${className}`}
+        className={`dato w-full rounded-control border-0 bg-transparent py-2 pl-1 pr-3 text-sm text-tinta-800 placeholder:font-sans placeholder:text-tinta-400 focus:ring-0 ${className}`}
         {...props}
       />
     </div>
@@ -125,6 +118,13 @@ function useCerrarFuera(alCerrar) {
   }, [alCerrar]);
   return ref;
 }
+
+const CLASE_DESPLEGABLE =
+  `absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-panel border border-tinta-200 ` +
+  `bg-hoja py-1 ${SOMBRA_FLOTANTE}`;
+const CLASE_OPCION =
+  `w-full px-3 py-2 text-left text-sm text-tinta-700 transition-colors duration-150 ` +
+  `hover:bg-tinta-50 ${ANILLO_FOCO}`;
 
 // Selección MÚLTIPLE con chips (alergias, enfermedades crónicas).
 // value / onChange trabajan con un string separado por comas para no
@@ -152,20 +152,25 @@ export function ComboMultiple({ opciones = [], value = '', onChange, placeholder
 
   return (
     <div className="relative" ref={ref}>
-      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-marino-200 bg-white p-2 focus-within:border-salud-500 focus-within:ring-1 focus-within:ring-salud-500">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-tinta-200 bg-hoja px-3 py-2 focus-within:border-eucalipto-500 focus-within:ring-1 focus-within:ring-eucalipto-500">
         {seleccion.map((item) => (
           <span
             key={item}
-            className="inline-flex items-center gap-1 rounded-full bg-salud-50 px-2.5 py-0.5 text-xs font-medium text-salud-700"
+            className="inline-flex items-center gap-1 rounded-full bg-eucalipto-50 px-2.5 py-0.5 text-sm text-eucalipto-800"
           >
             {item}
-            <button type="button" onClick={() => quitar(item)} className="text-salud-500 hover:text-salud-800">
+            <button
+              type="button"
+              onClick={() => quitar(item)}
+              aria-label={`Quitar ${item}`}
+              className={`rounded-full text-eucalipto-600 transition-colors duration-150 hover:text-eucalipto-800 ${ANILLO_FOCO}`}
+            >
               <X size={12} strokeWidth={2.5} />
             </button>
           </span>
         ))}
         <input
-          className="min-w-[8rem] flex-1 border-0 p-0 text-sm text-marino-800 placeholder:text-marino-400 focus:ring-0"
+          className="min-w-[8rem] flex-1 border-0 p-0 text-sm text-tinta-800 placeholder:text-tinta-400 focus:ring-0"
           placeholder={seleccion.length ? '' : placeholder}
           value={texto}
           onChange={(e) => { setTexto(e.target.value); setAbierto(true); }}
@@ -178,13 +183,13 @@ export function ComboMultiple({ opciones = [], value = '', onChange, placeholder
       </div>
 
       {abierto && (filtradas.length > 0 || puedeCrear) && (
-        <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-marino-200 bg-white py-1 shadow-lg">
+        <ul className={CLASE_DESPLEGABLE}>
           {puedeCrear && (
             <li>
               <button
                 type="button"
                 onClick={() => agregar(texto)}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-salud-700 hover:bg-marino-50"
+                className={`${CLASE_OPCION} flex items-center gap-2 font-medium text-eucalipto-700`}
               >
                 <Plus size={14} strokeWidth={2.5} /> Agregar “{texto.trim()}”
               </button>
@@ -192,11 +197,7 @@ export function ComboMultiple({ opciones = [], value = '', onChange, placeholder
           )}
           {filtradas.map((o) => (
             <li key={o}>
-              <button
-                type="button"
-                onClick={() => agregar(o)}
-                className="w-full px-3 py-2 text-left text-sm text-marino-700 hover:bg-marino-50"
-              >
+              <button type="button" onClick={() => agregar(o)} className={CLASE_OPCION}>
                 {o}
               </button>
             </li>
@@ -207,9 +208,8 @@ export function ComboMultiple({ opciones = [], value = '', onChange, placeholder
   );
 }
 
-// Selección SIMPLE (nombre de medicamento al dar de alta en inventario).
-// El input ES el valor: escribir es texto libre; el desplegable sugiere
-// opciones comunes que coinciden con lo escrito.
+// Selección SIMPLE (nombre de medicamento, unidad). El input ES el valor:
+// escribir es texto libre y el desplegable sugiere opciones del catálogo.
 export function ComboSimple({ opciones = [], value = '', onChange, placeholder = 'Buscar o escribir…' }) {
   const [abierto, setAbierto] = useState(false);
   const ref = useCerrarFuera(() => setAbierto(false));
@@ -219,20 +219,20 @@ export function ComboSimple({ opciones = [], value = '', onChange, placeholder =
   return (
     <div className="relative" ref={ref}>
       <input
-        className={`${CLASE_CAMPO}`}
+        className={CLASE_CAMPO}
         placeholder={placeholder}
         value={value}
         onChange={(e) => { onChange(e.target.value); setAbierto(true); }}
         onFocus={() => setAbierto(true)}
       />
       {abierto && filtradas.length > 0 && (
-        <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-marino-200 bg-white py-1 shadow-lg">
+        <ul className={CLASE_DESPLEGABLE}>
           {filtradas.map((o) => (
             <li key={o}>
               <button
                 type="button"
                 onClick={() => { onChange(o); setAbierto(false); }}
-                className="w-full px-3 py-2 text-left text-sm text-marino-700 hover:bg-marino-50"
+                className={CLASE_OPCION}
               >
                 {o}
               </button>
@@ -245,22 +245,17 @@ export function ComboSimple({ opciones = [], value = '', onChange, placeholder =
 }
 
 // ---------- 4. Toggle Sí/No (segmented control) ----------
+// El botón activo se distingue por fondo hoja + borde, no por sombra (§4).
 export function ToggleSiNo({ valor, alCambiar }) {
-  const base = 'rounded-md px-4 py-1.5 text-sm font-medium transition-colors';
+  const base = `rounded-control border px-4 py-1.5 text-sm font-medium transition-colors duration-150 ${ANILLO_FOCO}`;
+  const activo = 'border-tinta-200 bg-hoja text-tinta-900';
+  const inactivo = 'border-transparent text-tinta-500 hover:text-tinta-800';
   return (
-    <div className="inline-flex rounded-lg border border-marino-200 bg-marino-50 p-0.5">
-      <button
-        type="button"
-        onClick={() => alCambiar(true)}
-        className={`${base} ${valor ? 'bg-white text-salud-700 shadow-sm' : 'text-marino-500 hover:text-marino-700'}`}
-      >
+    <div className="inline-flex rounded-control border border-tinta-200 bg-tinta-50 p-0.5">
+      <button type="button" onClick={() => alCambiar(true)} className={`${base} ${valor ? activo : inactivo}`}>
         Sí
       </button>
-      <button
-        type="button"
-        onClick={() => alCambiar(false)}
-        className={`${base} ${!valor ? 'bg-white text-salud-700 shadow-sm' : 'text-marino-500 hover:text-marino-700'}`}
-      >
+      <button type="button" onClick={() => alCambiar(false)} className={`${base} ${!valor ? activo : inactivo}`}>
         No
       </button>
     </div>
@@ -269,63 +264,78 @@ export function ToggleSiNo({ valor, alCambiar }) {
 
 // ---------- 5. Botones ----------
 const VARIANTES_BOTON = {
-  primario: 'bg-salud-600 text-white hover:bg-salud-700',
-  contorno: 'border border-marino-200 bg-white text-marino-600 hover:border-salud-500 hover:text-salud-700',
-  suave: 'bg-marino-100 text-marino-600 hover:bg-marino-200',
-  // rojo SOLO para acciones destructivas (eliminar)
-  peligro: 'bg-red-600 text-white hover:bg-red-700',
+  primario: 'bg-eucalipto-600 text-white hover:bg-eucalipto-700',
+  contorno: 'border border-tinta-200 bg-hoja text-tinta-700 hover:border-eucalipto-500 hover:text-eucalipto-700',
+  suave: 'bg-tinta-100 text-tinta-700 hover:bg-tinta-200',
+  // urgente SOLO para acciones destructivas (eliminar)
+  peligro: 'bg-urgente-600 text-white hover:bg-urgente-800',
 };
 
 const TAMANOS_BOTON = {
   md: 'px-5 py-2.5 text-sm',
-  sm: 'px-3 py-1.5 text-xs',
+  sm: 'px-3 py-1.5 text-sm',
 };
 
-export function Boton({ variante = 'primario', tamano = 'md', className = '', children, ...props }) {
+export const Boton = React.forwardRef(function Boton(
+  { variante = 'primario', tamano = 'md', className = '', children, ...props },
+  ref
+) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTES_BOTON[variante]} ${TAMANOS_BOTON[tamano]} ${className}`}
+      ref={ref}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-control font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTES_BOTON[variante]} ${TAMANOS_BOTON[tamano]} ${ANILLO_FOCO} ${className}`}
       {...props}
     >
       {children}
     </button>
+  );
+});
+
+// Pie de formulario: acciones a la derecha, pegadas al borde de la
+// tarjeta (sin hueco muerto debajo). Asume una <Tarjeta className="p-6">.
+export function BarraAcciones({ className = '', children }) {
+  return (
+    <div
+      className={`-mx-6 -mb-6 mt-6 flex flex-wrap justify-end gap-2 rounded-b-panel border-t border-tinta-100 px-6 py-4 ${className}`}
+    >
+      {children}
+    </div>
   );
 }
 
 // ---------- 6. Tarjetas ----------
 export function Tarjeta({ className = '', children }) {
   return (
-    <div className={`rounded-xl border border-marino-100 bg-white shadow-sm ${className}`}>
-      {children}
-    </div>
+    <div className={`rounded-panel border border-tinta-200 bg-hoja ${className}`}>{children}</div>
   );
 }
 
-// La única tarjeta de métrica del sistema (Inicio e Inventario)
+// TEMPORAL: la reemplazan el tablero de turno (§6) y la franja de cifras.
+// Se elimina en el paso 3 (Inventario) y el paso 5 (Inicio).
 export function TarjetaMetrica({ Icono, etiqueta, valor, esAlerta = false }) {
-  const activa = esAlerta && valor > 0; // rojo SOLO cuando hay algo que alertar
+  const activa = esAlerta && valor > 0; // el tono de aviso solo cuando hay algo que avisar
   return (
     <Tarjeta className="flex items-center gap-4 p-5">
       <div
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-          activa ? 'bg-red-50 text-red-600' : 'bg-salud-50 text-salud-700'
+          activa ? 'bg-aviso-50 text-aviso-600' : 'bg-eucalipto-50 text-eucalipto-700'
         }`}
       >
         <Icono size={21} strokeWidth={2} />
       </div>
       <div className="min-w-0">
-        <p className={`text-3xl font-semibold tracking-tight ${activa ? 'text-red-600' : 'text-marino-900'}`}>
+        <p className={`dato text-3xl font-semibold ${activa ? 'text-aviso-800' : 'text-tinta-900'}`}>
           {valor}
         </p>
-        <p className="truncate text-sm text-marino-500">{etiqueta}</p>
+        <p className="truncate text-sm text-tinta-500">{etiqueta}</p>
       </div>
     </Tarjeta>
   );
 }
 
 // ---------- Modal de confirmación (acciones destructivas) ----------
-// Un solo modal para todos los flujos de eliminar: título, descripción
-// y botón de confirmar en rojo. Clic fuera o "Cancelar" lo cierran.
+// Cierra con Escape, clic fuera o "Cancelar"; bloquea el scroll de la
+// página y arranca con el foco en Cancelar, nunca en el botón destructivo.
 export function ModalConfirmacion({
   abierto,
   titulo,
@@ -335,27 +345,53 @@ export function ModalConfirmacion({
   onConfirmar,
   onCancelar,
 }) {
+  const refCancelar = useRef(null);
+
+  useEffect(() => {
+    if (!abierto) return undefined;
+
+    const alTeclear = (e) => {
+      if (e.key === 'Escape') onCancelar();
+    };
+    document.addEventListener('keydown', alTeclear);
+
+    const overflowPrevio = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    refCancelar.current?.focus();
+
+    return () => {
+      document.removeEventListener('keydown', alTeclear);
+      document.body.style.overflow = overflowPrevio;
+    };
+  }, [abierto, onCancelar]);
+
   if (!abierto) return null;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-marino-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-tinta-900/50 p-4"
       onClick={onCancelar}
     >
       <div
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-modal"
+        className={`w-full max-w-md rounded-panel border border-tinta-200 bg-hoja p-6 ${SOMBRA_FLOTANTE}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-urgente-50 text-urgente-600">
             <TriangleAlert size={22} strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-tight text-marino-900">{titulo}</h2>
-            <p className="mt-1 text-sm text-marino-600">{descripcion}</p>
+            <h2 id="titulo-modal" className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
+              {titulo}
+            </h2>
+            <p className="mt-1 text-sm text-tinta-600">{descripcion}</p>
           </div>
         </div>
         <div className="mt-6 flex justify-end gap-2">
-          <Boton variante="suave" onClick={onCancelar} disabled={cargando}>
+          <Boton ref={refCancelar} variante="suave" onClick={onCancelar} disabled={cargando}>
             Cancelar
           </Boton>
           <Boton variante="peligro" onClick={onConfirmar} disabled={cargando}>
@@ -368,8 +404,9 @@ export function ModalConfirmacion({
 }
 
 // ---------- Utilidades compartidas ----------
-// Iniciales para los círculos de paciente (ej. "Juan Pérez" -> "JP")
-export function iniciales(nombre) {
+// Iniciales para los círculos de paciente (ej. "Juan Pérez" -> "JP").
+// Privada: las pantallas usan <CirculoIniciales>, no esta función.
+function iniciales(nombre) {
   return (nombre || '')
     .trim()
     .split(/\s+/)
@@ -380,20 +417,22 @@ export function iniciales(nombre) {
 }
 
 // Círculo de iniciales (Buscar, Expediente, listas de pacientes)
-export function CirculoIniciales({ nombre, tono = 'marino', tamano = 'md' }) {
+export function CirculoIniciales({ nombre, tono = 'tinta', tamano = 'md' }) {
   const tonos = {
-    marino: 'bg-marino-100 text-marino-700',
-    marinoFuerte: 'bg-marino-700 text-white',
-    salud: 'bg-salud-600 text-white',
+    tinta: 'bg-tinta-100 text-tinta-700',
+    tintaFuerte: 'bg-tinta-800 text-white',
+    eucalipto: 'bg-eucalipto-600 text-white',
   };
   const tamanos = {
-    sm: 'h-9 w-9 text-xs',
+    sm: 'h-9 w-9 text-sm',
     md: 'h-10 w-10 text-sm',
-    lg: 'h-14 w-14 text-lg',
+    lg: 'h-14 w-14 text-base',
   };
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${tonos[tono]} ${tamanos[tamano]}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-titulo font-semibold ${
+        tonos[tono] || tonos.tinta
+      } ${tamanos[tamano] || tamanos.md}`}
     >
       {iniciales(nombre)}
     </span>

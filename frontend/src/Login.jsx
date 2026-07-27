@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Stethoscope } from 'lucide-react';
 import { API_URL } from './api';
+import { ContenedorPagina, Tarjeta, Campo, Entrada, Boton, BarraAcciones, Alerta } from './ui';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -21,7 +23,8 @@ export default function Login() {
     }
   }, []);
 
-  const handleAcceder = async () => {
+  const handleAcceder = async (e) => {
+    e.preventDefault();
     // Validación de campos vacíos
     if (!usuario || !contrasenia) {
       setMensajeError('Escribe tu usuario y contraseña');
@@ -52,46 +55,65 @@ export default function Login() {
       localStorage.setItem('nombreEnfermera', datos.nombre || usuario);
       localStorage.setItem('rolEnfermera', datos.rol || 'enfermera');
       navigate('/dashboard');
-    } catch (error) {
-      setMensajeError('Usuario o contraseña incorrecta');
+    } catch {
+      setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <h2 className="login-title">Iniciar Sesión</h2>
+    <div className="flex min-h-screen items-center justify-center p-5">
+      <ContenedorPagina ancho="sm">
+        {/* Identidad del sistema */}
+        <div className="mb-6 flex flex-col items-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-panel bg-eucalipto-600 text-hoja">
+            <Stethoscope size={28} strokeWidth={2} />
+          </span>
+          <h1 className="mt-3 font-titulo text-xl font-semibold tracking-tight text-tinta-900">
+            Enfermería UPA
+          </h1>
+          <p className="text-sm text-tinta-500">Expedientes, consultas e inventario</p>
+        </div>
 
-        <input
-          className="login-input"
-          type="text"
-          placeholder="Usuario"
-          value={usuario}
-          onChange={(e) => setUsuario(e.target.value)}
-        />
+        <Tarjeta className="p-6">
+          <form onSubmit={handleAcceder}>
+            {mensajeAviso && (
+              <Alerta tono="aviso" className="mb-4">
+                {mensajeAviso}
+              </Alerta>
+            )}
 
-        <input
-          className="login-input"
-          type="password"
-          placeholder="Contraseña"
-          value={contrasenia}
-          onChange={(e) => setContrasenia(e.target.value)}
-        />
+            <Campo etiqueta="Usuario">
+              <Entrada
+                type="text"
+                placeholder="Tu usuario"
+                value={usuario}
+                onChange={(e) => setUsuario(e.target.value)}
+              />
+            </Campo>
 
-        <button
-          className="login-button"
-          type="button"
-          onClick={handleAcceder}
-          disabled={cargando}
-        >
-          {cargando ? 'Entrando...' : 'Acceder'}
-        </button>
+            <Campo etiqueta="Contraseña" className="mt-4">
+              <Entrada
+                type="password"
+                placeholder="Tu contraseña"
+                value={contrasenia}
+                onChange={(e) => setContrasenia(e.target.value)}
+              />
+            </Campo>
 
-        {mensajeAviso && <p className="aviso-text">{mensajeAviso}</p>}
-        {mensajeError && <p className="error-text">{mensajeError}</p>}
-      </div>
+            {mensajeError && (
+              <p className="mt-4 text-sm font-medium text-urgente-600">{mensajeError}</p>
+            )}
+
+            <BarraAcciones>
+              <Boton type="submit" disabled={cargando}>
+                {cargando ? 'Iniciando sesión…' : 'Iniciar sesión'}
+              </Boton>
+            </BarraAcciones>
+          </form>
+        </Tarjeta>
+      </ContenedorPagina>
     </div>
   );
 }

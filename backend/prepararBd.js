@@ -58,11 +58,17 @@ const TABLAS = [
 // de antes, hay que sumárselas con ALTER TABLE.
 const COLUMNAS = [
   ['enfermeras', 'rol', "ENUM('enfermera','admin') NOT NULL DEFAULT 'enfermera'"],
+  // Soft-delete: la fila no se borra, solo se marca cuándo se eliminó
+  ['enfermeras', 'eliminado_en', 'DATETIME NULL'],
+  ['pacientes', 'eliminado_en', 'DATETIME NULL'],
   ['pacientes', 'fecha_nacimiento', 'DATE NULL'],
   ['pacientes', 'correo', 'VARCHAR(100) NULL'],
   ['pacientes', 'telefono', 'VARCHAR(20) NULL'],
   ['pacientes', 'alergias', 'TEXT NULL'],
   ['pacientes', 'enfermedades_cronicas', 'TEXT NULL'],
+  // Motivo de la visita, capturado al abrir la consulta (tablero de turno)
+  ['consultas', 'motivo', 'VARCHAR(255) NULL'],
+  ['medicamentos', 'eliminado_en', 'DATETIME NULL'],
 ];
 
 async function main() {

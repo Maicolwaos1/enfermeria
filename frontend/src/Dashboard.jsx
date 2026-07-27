@@ -1,35 +1,226 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Search, UserPlus, PillBottle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { TriangleAlert, Search, ArrowRight, DoorOpen } from 'lucide-react';
+import { apiFetch } from './api';
 import Layout from './Layout';
+import { Tarjeta, Boton, EntradaConPrefijo, Alerta, EstadoVacio, Insignia, Esqueleto } from './ui';
+
+// "Domingo, 26 de julio": solo la primera letra en mayúscula, sin tocar
+// las preposiciones (un capitalize de CSS rompía el "de").
+function fechaDeHoy() {
+  const texto = new Intl.DateTimeFormat('es-MX', {
+    weekday: 'long', day: 'numeric', month: 'long',
+  }).format(new Date());
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+// Tiempo que lleva esperando: "8 min", "1 h 12 min"
+function tiempoTranscurrido(desde) {
+  const minutos = Math.max(0, Math.round((Date.now() - new Date(desde).getTime()) / 60000));
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
+}
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const nombre = localStorage.getItem('nombreEnfermera') || '';
+
+  const [turno, setTurno] = useState(null);   // null = aún cargando
+  const [resumen, setResumen] = useState(null);
+  const [mensajeError, setMensajeError] = useState('');
+  // Cambia cada 30 s solo para recalcular los minutos de espera
+  const [, setTic] = useState(0);
+
+  // Búsqueda rápida por matrícula (mismo endpoint de siempre)
+  const [matriculaNum, setMatriculaNum] = useState('');
+  const [buscando, setBuscando] = useState(false);
+  const [errorBusqueda, setErrorBusqueda] = useState('');
+
+  useEffect(() => {
+    const cargar = async () => {
+      try {
+        const [respTurno, respResumen] = await Promise.all([
+          apiFetch('/api/turno'),
+          apiFetch('/api/dashboard/resumen'),
+        ]);
+        const datosTurno = await respTurno.json();
+        const datosResumen = await respResumen.json();
+
+        if (!respTurno.ok || !respResumen.ok) {
+          setMensajeError(datosTurno.mensaje || datosResumen.mensaje || 'No se pudo cargar la información del día');
+          setTurno([]);
+          return;
+        }
+        setTurno(datosTurno);
+        setResumen(datosResumen);
+      } catch {
+        setMensajeError('No se pudo conectar con el servidor');
+        setTurno([]);
+      }
+    };
+    cargar();
+  }, []);
+
+  // El contador de espera se recalcula cada 30 s en el cliente
+  useEffect(() => {
+    const id = setInterval(() => setTic((t) => t + 1), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const buscarRapido = async (e) => {
+    e.preventDefault();
+    if (!matriculaNum) return;
+    setErrorBusqueda('');
+    setBuscando(true);
+    try {
+      const respuesta = await apiFetch(`/api/pacientes/UP${matriculaNum}`);
+      const datos = await respuesta.json();
+      if (!respuesta.ok) {
+        setErrorBusqueda(datos.mensaje || `No hay expediente con la matrícula UP${matriculaNum}`);
+        return;
+      }
+      navigate(`/expediente/${datos.id}`);
+    } catch {
+      setErrorBusqueda('No se pudo conectar con el servidor');
+    } finally {
+      setBuscando(false);
+    }
+  };
+
+  const enEnfermeria = turno || [];
 
   return (
     <Layout>
-      <h1 className="page-title">Bienvenida, {nombre}</h1>
-      <p className="page-subtitle">¿Qué deseas hacer hoy?</p>
+      {/* Línea de utilidad: fecha y búsqueda rápida */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-tinta-500">{fechaDeHoy()}</p>
+        <form onSubmit={buscarRapido} className="flex items-center gap-2">
+          <div className="w-44">
+            <EntradaConPrefijo
+              prefijo="UP"
+              type="text"
+              inputMode="numeric"
+              maxLength={10}
+              placeholder="240231"
+              value={matriculaNum}
+              onChange={(e2) => setMatriculaNum(e2.target.value.replace(/\D/g, ''))}
+            />
+          </div>
+          <Boton type="submit" disabled={buscando}>
+            <Search size={16} strokeWidth={2} />
+            Buscar
+          </Boton>
+        </form>
+      </div>
+      {errorBusqueda && (
+        <p className="-mt-2 mb-4 text-right text-sm font-medium text-urgente-600">{errorBusqueda}</p>
+      )}
 
-      <div className="dashboard-cards">
-        <button className="dash-card" type="button" onClick={() => navigate('/buscar')}>
-          <span className="dash-card-icon"><Search size={34} strokeWidth={1.75} /></span>
-          <span className="dash-card-titulo">Buscar paciente</span>
-          <span className="dash-card-desc">Encuentra un expediente por matrícula.</span>
-        </button>
+      {mensajeError && (
+        <Alerta tono="urgente" Icono={TriangleAlert} className="mb-4">
+          {mensajeError}
+        </Alerta>
+      )}
 
-        <button className="dash-card" type="button" onClick={() => navigate('/pacientes/nuevo')}>
-          <span className="dash-card-icon"><UserPlus size={34} strokeWidth={1.75} /></span>
-          <span className="dash-card-titulo">Registrar paciente</span>
-          <span className="dash-card-desc">Da de alta a un alumno o personal nuevo.</span>
-        </button>
+      {/* ===== Tablero de turno: quién está en la enfermería ahorita ===== */}
+      <Tarjeta>
+        <header className="flex items-center justify-between gap-3 border-b border-tinta-100 px-5 py-3">
+          <h1 className="font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500">
+            En la enfermería
+          </h1>
+          <p className="text-sm text-tinta-600" aria-live="polite">
+            <span className="dato">{enEnfermeria.length}</span>{' '}
+            {enEnfermeria.length === 1 ? 'alumno' : 'alumnos'}
+          </p>
+        </header>
 
-        <button className="dash-card" type="button" onClick={() => navigate('/inventario')}>
-          <span className="dash-card-icon"><PillBottle size={34} strokeWidth={1.75} /></span>
-          <span className="dash-card-titulo">Inventario</span>
-          <span className="dash-card-desc">Consulta y actualiza los medicamentos.</span>
-        </button>
+        {turno === null ? (
+          <Esqueleto filas={2} />
+        ) : enEnfermeria.length === 0 ? (
+          <EstadoVacio
+            Icono={DoorOpen}
+            titulo="Nadie en la enfermería ahora"
+            descripcion="Cuando llegue un alumno, busca su matrícula y registra su entrada: aparecerá aquí con el tiempo que lleva esperando."
+            accion={
+              <Boton onClick={() => navigate('/buscar')}>
+                <Search size={16} strokeWidth={2} />
+                Registrar visita
+              </Boton>
+            }
+          />
+        ) : (
+          <ul className="divide-y divide-tinta-100">
+            {enEnfermeria.map((v) => (
+              <li key={v.id}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/expediente/${v.id_paciente}`)}
+                  className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-tinta-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eucalipto-500"
+                >
+                  {/* Punto de alerta: solo si tiene alergias o crónicas */}
+                  <span className="flex w-2 shrink-0 justify-center">
+                    {Boolean(v.tiene_alertas) && (
+                      <span
+                        className="h-2 w-2 rounded-full bg-urgente-600"
+                        title="Tiene alergias o enfermedades crónicas registradas"
+                      />
+                    )}
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-baseline gap-x-3">
+                      <span className="truncate text-sm font-medium text-tinta-900">{v.nombre}</span>
+                      <span className="dato text-sm text-tinta-500">{v.matricula}</span>
+                    </span>
+                    <span className="block truncate text-sm text-tinta-600">
+                      {v.motivo || 'Sin motivo capturado'}
+                    </span>
+                  </span>
+
+                  {Boolean(v.tiene_alertas) && (
+                    <Insignia tono="urgente" className="max-sm:hidden">
+                      <TriangleAlert size={11} strokeWidth={2.5} /> Alertas
+                    </Insignia>
+                  )}
+
+                  <span className="dato shrink-0 text-sm font-medium text-tinta-800">
+                    {tiempoTranscurrido(v.hora_entrada)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Tarjeta>
+
+      {/* Franja de cifras del día: una sola línea, sin tarjetas ni iconos */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-tinta-200 px-1 pt-3 text-sm text-tinta-600">
+        <span>
+          Visitas de hoy <span className="dato ml-1 font-medium text-tinta-900">{resumen ? resumen.consultas_hoy : '—'}</span>
+        </span>
+        <span className="hidden h-4 w-px bg-tinta-200 sm:block" />
+        <span>
+          Con alergias o crónicas{' '}
+          <span className="dato ml-1 font-medium text-tinta-900">
+            {resumen ? resumen.pacientes_con_alertas : '—'}
+          </span>
+        </span>
+        <span className="hidden h-4 w-px bg-tinta-200 sm:block" />
+        <Link
+          to="/inventario"
+          className="flex items-center gap-2 rounded-control underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
+        >
+          Medicamentos con stock bajo
+          {resumen && resumen.stock_bajo > 0 ? (
+            <Insignia tono="aviso">
+              <span className="dato">{resumen.stock_bajo}</span>
+            </Insignia>
+          ) : (
+            <span className="dato font-medium text-tinta-900">{resumen ? resumen.stock_bajo : '—'}</span>
+          )}
+          <ArrowRight size={14} strokeWidth={2} className="text-tinta-400" />
+        </Link>
       </div>
     </Layout>
   );

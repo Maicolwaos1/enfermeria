@@ -1,23 +1,51 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { TriangleAlert } from 'lucide-react';
+import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill, Trash2, ClipboardList } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
+import {
+  Tarjeta, Campo, Entrada, Area, Selector, Boton, CirculoIniciales,
+  ModalConfirmacion, ComboMultiple, ComboSimple, Insignia, Alerta, EstadoVacio, Esqueleto,
+} from './ui';
+import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES, MOTIVOS_COMUNES } from './catalogos';
 
-// Muestra fecha y hora legibles (ej. "02/07/2026 10:35") en vez del ISO crudo
+// "02/07/2026" para la fecha de nacimiento (sin la hora del ISO)
+function formatearFecha(valor) {
+  if (!valor) return 'No registrada';
+  const soloFecha = String(valor).slice(0, 10);
+  const [anio, mes, dia] = soloFecha.split('-');
+  if (!anio || !mes || !dia) return valor;
+  return `${dia}/${mes}/${anio}`;
+}
+
+// "02/07/2026 10:35" para las horas de las consultas
 function formatearFechaHora(valor) {
   if (!valor) return '';
   const fecha = new Date(valor);
   if (isNaN(fecha)) return String(valor);
-  return fecha.toLocaleString('es-MX', {
+  return new Intl.DateTimeFormat('es-MX', {
     day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
-  });
+  }).format(fecha);
+}
+
+// Renglón etiqueta / valor de los datos generales
+function Dato({ etiqueta, valor, esDato = false }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-1.5">
+      <span className="shrink-0 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500">
+        {etiqueta}
+      </span>
+      <span className={`text-right text-sm text-tinta-800 ${esDato ? 'dato' : ''}`}>{valor}</span>
+    </div>
+  );
 }
 
 export default function Expediente() {
   const { id } = useParams();      // el id del paciente viene en la URL
   const navigate = useNavigate();
+  // Eliminar pacientes es exclusivo de administradores (el backend lo re-verifica)
+  const esAdmin = localStorage.getItem('rolEnfermera') === 'admin';
 
   const [paciente, setPaciente] = useState(null);
   const [consultas, setConsultas] = useState([]);
@@ -30,16 +58,34 @@ export default function Expediente() {
   const [enfermedadesCronicas, setEnfermedadesCronicas] = useState('');
   const [guardando, setGuardando] = useState(false);
 
+  // Eliminación del paciente (zona de riesgo, solo admin)
+  const [modalEliminar, setModalEliminar] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState('');
+
+  // Edición inline de la fecha de nacimiento
+  const [editandoFecha, setEditandoFecha] = useState(false);
+  const [fechaEditada, setFechaEditada] = useState('');
+  const [guardandoFecha, setGuardandoFecha] = useState(false);
+  const [errorFecha, setErrorFecha] = useState('');
+
   // Estado de la consulta (Sprint 5)
   const [iniciando, setIniciando] = useState(false);
   const [cerrando, setCerrando] = useState(false);
+  // Motivo de la visita: se captura al abrir y es lo que se ve en el tablero
+  const [motivo, setMotivo] = useState('');
   const [diagnostico, setDiagnostico] = useState('');
   const [notas, setNotas] = useState('');
-  const [medicamento, setMedicamento] = useState('');
   const [errorConsulta, setErrorConsulta] = useState('');
+  // Medicamento recetado: se elige del inventario y se descuenta del stock
+  const [medicamentos, setMedicamentos] = useState([]);
+  const [idMedicamento, setIdMedicamento] = useState('');
+  const [cantidadRecetada, setCantidadRecetada] = useState('1');
+  const [avisoStock, setAvisoStock] = useState('');
 
   // La consulta "en curso" es la que todavía no tiene hora de salida
   const consultaAbierta = consultas.find((c) => !c.hora_salida);
+  const tieneAlertas = Boolean(paciente?.alergias || paciente?.enfermedades_cronicas);
 
   const cargarExpediente = useCallback(async () => {
     try {
@@ -53,7 +99,7 @@ export default function Expediente() {
 
       setPaciente(datos.paciente);
       setConsultas(datos.consultas || []);
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);
@@ -63,6 +109,20 @@ export default function Expediente() {
   useEffect(() => {
     cargarExpediente();
   }, [cargarExpediente]);
+
+  // Inventario disponible para recetar al cerrar una consulta
+  useEffect(() => {
+    const cargarMedicamentos = async () => {
+      try {
+        const respuesta = await apiFetch('/api/medicamentos');
+        const datos = await respuesta.json();
+        if (respuesta.ok) setMedicamentos(datos);
+      } catch {
+        // Si falla, el desplegable queda vacío pero la consulta se puede cerrar
+      }
+    };
+    cargarMedicamentos();
+  }, []);
 
   // Abrir el formulario de edición con los valores actuales
   const abrirEdicion = () => {
@@ -86,7 +146,7 @@ export default function Expediente() {
       const datos = await respuesta.json();
 
       if (!respuesta.ok) {
-        setMensajeError(datos.mensaje || 'No se pudieron guardar las alergias');
+        setMensajeError(datos.mensaje || 'No se pudieron guardar las alertas médicas');
         return;
       }
 
@@ -97,10 +157,77 @@ export default function Expediente() {
         enfermedades_cronicas: enfermedadesCronicas,
       });
       setEditando(false);
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setGuardando(false);
+    }
+  };
+
+  // --- Eliminar paciente (soft-delete en el backend) ---
+  const eliminarPaciente = async () => {
+    setEliminando(true);
+    try {
+      const respuesta = await apiFetch(`/api/pacientes/${id}`, { method: 'DELETE' });
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        setErrorEliminar(datos.mensaje || 'No se pudo eliminar el paciente');
+        setModalEliminar(false);
+        return;
+      }
+
+      // Eliminado: fuera de la sesión de "recientes" y de vuelta a Buscar
+      try {
+        const recientes = JSON.parse(sessionStorage.getItem('pacientesRecientes')) || [];
+        sessionStorage.setItem(
+          'pacientesRecientes',
+          JSON.stringify(recientes.filter((p) => p.id !== Number(id)))
+        );
+      } catch { /* no es crítico */ }
+      navigate('/buscar');
+    } catch {
+      setErrorEliminar('No se pudo conectar con el servidor');
+      setModalEliminar(false);
+    } finally {
+      setEliminando(false);
+    }
+  };
+
+  // --- Editar fecha de nacimiento (inline, sin modal) ---
+  const abrirEdicionFecha = () => {
+    setErrorFecha('');
+    setFechaEditada(String(paciente.fecha_nacimiento || '').slice(0, 10));
+    setEditandoFecha(true);
+  };
+
+  const guardarFecha = async () => {
+    if (!fechaEditada) {
+      setErrorFecha('Selecciona una fecha');
+      return;
+    }
+    setGuardandoFecha(true);
+    try {
+      const respuesta = await apiFetch(`/api/pacientes/${id}/fecha-nacimiento`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fecha_nacimiento: fechaEditada }),
+      });
+
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        setErrorFecha(datos.mensaje || 'No se pudo actualizar la fecha');
+        return;
+      }
+
+      // Reflejar el cambio en pantalla sin recargar
+      setPaciente({ ...paciente, fecha_nacimiento: fechaEditada });
+      setEditandoFecha(false);
+    } catch {
+      setErrorFecha('No se pudo conectar con el servidor');
+    } finally {
+      setGuardandoFecha(false);
     }
   };
 
@@ -112,7 +239,7 @@ export default function Expediente() {
       const respuesta = await apiFetch('/api/consultas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_paciente: Number(id) }),
+        body: JSON.stringify({ id_paciente: Number(id), motivo }),
       });
 
       const datos = await respuesta.json();
@@ -125,9 +252,11 @@ export default function Expediente() {
       // Limpiamos el formulario y recargamos el expediente para ver la consulta
       setDiagnostico('');
       setNotas('');
-      setMedicamento('');
+      setMotivo('');
+      setIdMedicamento('');
+      setCantidadRecetada('1');
       await cargarExpediente();
-    } catch (error) {
+    } catch {
       setErrorConsulta('No se pudo conectar con el servidor');
     } finally {
       setIniciando(false);
@@ -137,7 +266,7 @@ export default function Expediente() {
   // --- Sprint 5: cerrar la consulta en curso con diagnóstico y notas ---
   const cerrarConsulta = async () => {
     if (!diagnostico.trim()) {
-      setErrorConsulta('Escribe el diagnóstico antes de cerrar la consulta');
+      setErrorConsulta('Falta el diagnóstico: es lo que queda en el expediente');
       return;
     }
 
@@ -150,7 +279,9 @@ export default function Expediente() {
         body: JSON.stringify({
           diagnostico,
           notas,
-          medicamento_recetado: medicamento,
+          // Si se eligió un medicamento del inventario, el backend descuenta el stock
+          id_medicamento: idMedicamento ? Number(idMedicamento) : null,
+          cantidad_recetada: idMedicamento ? Number(cantidadRecetada) : null,
         }),
       });
 
@@ -161,8 +292,10 @@ export default function Expediente() {
         return;
       }
 
+      // Aviso de stock (agotado / insuficiente) si el backend lo devolvió
+      setAvisoStock(datos.aviso || '');
       await cargarExpediente();
-    } catch (error) {
+    } catch {
       setErrorConsulta('No se pudo conectar con el servidor');
     } finally {
       setCerrando(false);
@@ -172,7 +305,9 @@ export default function Expediente() {
   if (cargando) {
     return (
       <Layout>
-        <div className="login-card"><p>Cargando expediente...</p></div>
+        <Tarjeta className="max-w-3xl">
+          <Esqueleto filas={5} />
+        </Tarjeta>
       </Layout>
     );
   }
@@ -180,11 +315,13 @@ export default function Expediente() {
   if (mensajeError && !paciente) {
     return (
       <Layout>
-        <div className="login-card">
-          <p className="error-text">{mensajeError}</p>
-          <button className="login-button" type="button" onClick={() => navigate('/buscar')}>
+        <div className="max-w-md">
+          <Alerta tono="urgente" Icono={TriangleAlert} titulo="No se pudo abrir el expediente">
+            {mensajeError}
+          </Alerta>
+          <Boton className="mt-4" onClick={() => navigate('/buscar')}>
             Volver a buscar
-          </button>
+          </Boton>
         </div>
       </Layout>
     );
@@ -192,174 +329,358 @@ export default function Expediente() {
 
   return (
     <Layout>
-      <div className="login-card" style={{ maxWidth: '500px' }}>
-        <h2 className="login-title">Expediente del Paciente</h2>
+      {/* Encabezado: identidad del paciente, alineado con las tarjetas */}
+      <header className="mb-6 flex items-center gap-4">
+        <CirculoIniciales nombre={paciente.nombre} tono="tintaFuerte" />
+        <div className="min-w-0">
+          <h1 className="truncate font-titulo text-xl font-semibold tracking-tight text-tinta-900">
+            {paciente.nombre}
+          </h1>
+          <p className="text-sm text-tinta-500">
+            <span className="dato">{paciente.matricula}</span>
+            {' · Nacimiento: '}
+            <span className="dato">{formatearFecha(paciente.fecha_nacimiento)}</span>
+          </p>
+        </div>
+      </header>
 
-        {/* Datos generales */}
-        <div className="expediente-datos">
-          <p><strong>Nombre:</strong> {paciente.nombre}</p>
-          <p><strong>Matrícula:</strong> {paciente.matricula}</p>
-          <p><strong>Fecha de nacimiento:</strong> {paciente.fecha_nacimiento || 'No registrada'}</p>
-          <p><strong>Correo:</strong> {paciente.correo || 'No registrado'}</p>
-          <p><strong>Teléfono:</strong> {paciente.telefono || 'No registrado'}</p>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        {/* Columna izquierda: datos y alertas médicas */}
+        <div className="space-y-6">
+          <Tarjeta className="p-5">
+            <h2 className="mb-2 font-titulo text-base font-semibold tracking-tight text-tinta-900">
+              Datos generales
+            </h2>
+            <div className="divide-y divide-tinta-100">
+              <Dato etiqueta="Matrícula" valor={paciente.matricula} esDato />
+
+              {/* Nacimiento: editable inline (lápiz -> input date + guardar/cancelar) */}
+              <div className="py-1.5">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="shrink-0 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500">
+                    Nacimiento
+                  </span>
+                  {!editandoFecha && (
+                    <span className="flex items-center gap-2">
+                      <span className="dato text-sm text-tinta-800">
+                        {formatearFecha(paciente.fecha_nacimiento)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={abrirEdicionFecha}
+                        aria-label="Editar fecha de nacimiento"
+                        className="rounded-control text-tinta-400 transition-colors duration-150 hover:text-eucalipto-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
+                      >
+                        <Pencil size={13} strokeWidth={2} />
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {editandoFecha && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <Entrada
+                      type="date"
+                      className="dato"
+                      value={fechaEditada}
+                      onChange={(e) => setFechaEditada(e.target.value)}
+                    />
+                    <Boton tamano="sm" onClick={guardarFecha} disabled={guardandoFecha}>
+                      {guardandoFecha ? '…' : 'Guardar'}
+                    </Boton>
+                    <Boton tamano="sm" variante="suave" onClick={() => setEditandoFecha(false)}>
+                      Cancelar
+                    </Boton>
+                  </div>
+                )}
+                {errorFecha && (
+                  <p className="mt-1 text-sm text-urgente-600">{errorFecha}</p>
+                )}
+              </div>
+
+              <Dato etiqueta="Correo" valor={paciente.correo || 'No registrado'} />
+              <Dato
+                etiqueta="Teléfono"
+                valor={paciente.telefono || 'No registrado'}
+                esDato={Boolean(paciente.telefono)}
+              />
+            </div>
+          </Tarjeta>
+
+          {/* Alertas médicas: aquí sí manda el rojo (urgente) */}
+          <div
+            className={`rounded-panel border p-5 ${
+              tieneAlertas ? 'border-urgente-200 bg-urgente-50' : 'border-tinta-200 bg-hoja'
+            }`}
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2
+                className={`flex items-center gap-2 font-titulo text-base font-semibold tracking-tight ${
+                  tieneAlertas ? 'text-urgente-800' : 'text-tinta-900'
+                }`}
+              >
+                <TriangleAlert size={17} strokeWidth={2} />
+                Alertas médicas
+              </h2>
+              {!editando && (
+                <Boton tamano="sm" variante="contorno" onClick={abrirEdicion}>
+                  <Pencil size={12} strokeWidth={2} /> Editar
+                </Boton>
+              )}
+            </div>
+
+            {editando ? (
+              <div className="space-y-3">
+                <Campo etiqueta="Alergias">
+                  {(id) => <ComboMultiple
+                    id={id}
+                    opciones={ALERGIAS_COMUNES}
+                    value={alergias}
+                    onChange={setAlergias}
+                    placeholder="Buscar o escribir alergia…"
+                  />}
+                </Campo>
+                <Campo etiqueta="Enfermedades crónicas">
+                  {(id) => <ComboMultiple
+                    id={id}
+                    opciones={ENFERMEDADES_CRONICAS_COMUNES}
+                    value={enfermedadesCronicas}
+                    onChange={setEnfermedadesCronicas}
+                    placeholder="Buscar o escribir enfermedad…"
+                  />}
+                </Campo>
+                <div className="flex justify-end gap-2">
+                  <Boton variante="suave" onClick={() => setEditando(false)}>
+                    Cancelar
+                  </Boton>
+                  <Boton onClick={guardarAlergias} disabled={guardando}>
+                    {guardando ? 'Guardando…' : 'Guardar'}
+                  </Boton>
+                </div>
+                {mensajeError && (
+                  <p className="text-sm font-medium text-urgente-600">{mensajeError}</p>
+                )}
+              </div>
+            ) : tieneAlertas ? (
+              <div className="space-y-1.5 text-sm text-urgente-800">
+                {paciente.alergias && (
+                  <p>
+                    <span className="font-medium">Alergias:</span> {paciente.alergias}
+                  </p>
+                )}
+                {paciente.enfermedades_cronicas && (
+                  <p>
+                    <span className="font-medium">Enfermedades crónicas:</span>{' '}
+                    {paciente.enfermedades_cronicas}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-tinta-500">
+                Sin alergias ni enfermedades crónicas registradas.
+              </p>
+            )}
+          </div>
         </div>
 
-        {/* Alergias y enfermedades crónicas resaltadas en rojo (Sprint 4) */}
-        {!editando && (paciente.alergias || paciente.enfermedades_cronicas) && (
-          <div className="alerta-medica">
-            <p className="alerta-medica-titulo">
-              <TriangleAlert size={16} strokeWidth={2.25} />
-              Alertas médicas
-            </p>
-            {paciente.alergias && (
-              <p><strong>Alergias:</strong> {paciente.alergias}</p>
-            )}
-            {paciente.enfermedades_cronicas && (
-              <p><strong>Enfermedades crónicas:</strong> {paciente.enfermedades_cronicas}</p>
-            )}
-          </div>
-        )}
+        {/* Columna derecha: consulta actual + historial */}
+        <div className="space-y-6 xl:col-span-2">
+          {/* Aviso de stock tras recetar (agotado / insuficiente) */}
+          {avisoStock && (
+            <Alerta tono="aviso" Icono={TriangleAlert}>
+              {avisoStock}
+            </Alerta>
+          )}
 
-        {/* Si no hay alergias registradas y no estamos editando, lo indicamos */}
-        {!editando && !paciente.alergias && !paciente.enfermedades_cronicas && (
-          <p style={{ color: '#777', width: '100%', textAlign: 'left' }}>
-            Sin alergias ni enfermedades crónicas registradas.
-          </p>
-        )}
+          {/* Consulta (Sprint 5): iniciar o atender/cerrar la que está en curso */}
+          <Tarjeta className="p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
+                Consulta
+              </h2>
+              {consultaAbierta && (
+                <Insignia tono="aviso">
+                  <Clock size={13} strokeWidth={2.5} />
+                  En curso desde{' '}
+                  <span className="dato normal-case">
+                    {formatearFechaHora(consultaAbierta.hora_entrada)}
+                  </span>
+                </Insignia>
+              )}
+            </div>
 
-        {/* Formulario de edición de alergias */}
-        {editando ? (
-          <div className="editar-alergias">
-            <label className="campo-label">Alergias</label>
-            <textarea
-              className="login-input"
-              style={{ height: '70px', paddingTop: '10px', resize: 'vertical' }}
-              placeholder="Ej. penicilina, nueces"
-              value={alergias}
-              onChange={(e) => setAlergias(e.target.value)}
-            />
-            <label className="campo-label">Enfermedades crónicas</label>
-            <textarea
-              className="login-input"
-              style={{ height: '70px', paddingTop: '10px', resize: 'vertical' }}
-              placeholder="Ej. asma, diabetes"
-              value={enfermedadesCronicas}
-              onChange={(e) => setEnfermedadesCronicas(e.target.value)}
-            />
-            <button
-              className="login-button"
-              type="button"
-              onClick={guardarAlergias}
-              disabled={guardando}
-            >
-              {guardando ? 'Guardando...' : 'Guardar'}
-            </button>
-            <button
-              className="login-button"
-              type="button"
-              onClick={() => setEditando(false)}
-              style={{ backgroundColor: '#6c757d', marginTop: '10px' }}
-            >
-              Cancelar
-            </button>
-            {mensajeError && <p className="error-text">{mensajeError}</p>}
-          </div>
-        ) : (
-          <button
-            className="login-button"
-            type="button"
-            onClick={abrirEdicion}
-            style={{ backgroundColor: '#d97706' }}
-          >
-            Editar alergias
-          </button>
-        )}
-
-        {/* ===== Consulta (Sprint 5) ===== */}
-        <h3 style={{ marginTop: '20px', alignSelf: 'flex-start' }}>Consulta</h3>
-
-        {consultaAbierta ? (
-          /* Hay una consulta en curso: formulario para atenderla y cerrarla */
-          <div className="editar-alergias">
-            <p style={{ width: '100%', textAlign: 'left', marginTop: 0 }}>
-              En curso desde <strong>{formatearFechaHora(consultaAbierta.hora_entrada)}</strong>
-            </p>
-
-            <label className="campo-label">Diagnóstico *</label>
-            <textarea
-              className="login-input"
-              style={{ height: '70px', paddingTop: '10px', resize: 'vertical' }}
-              placeholder="Ej. cefalea leve, se administra paracetamol"
-              value={diagnostico}
-              onChange={(e) => setDiagnostico(e.target.value)}
-            />
-
-            <label className="campo-label">Notas (opcional)</label>
-            <textarea
-              className="login-input"
-              style={{ height: '70px', paddingTop: '10px', resize: 'vertical' }}
-              placeholder="Observaciones de la atención"
-              value={notas}
-              onChange={(e) => setNotas(e.target.value)}
-            />
-
-            <label className="campo-label">Medicamento recetado (opcional)</label>
-            <input
-              className="login-input"
-              type="text"
-              placeholder="Ej. paracetamol 500 mg"
-              value={medicamento}
-              onChange={(e) => setMedicamento(e.target.value)}
-            />
-
-            <button
-              className="login-button"
-              type="button"
-              onClick={cerrarConsulta}
-              disabled={cerrando}
-            >
-              {cerrando ? 'Cerrando...' : 'Cerrar consulta'}
-            </button>
-            {errorConsulta && <p className="error-text">{errorConsulta}</p>}
-          </div>
-        ) : (
-          /* Sin consulta en curso: botón para iniciar una */
-          <>
-            <button
-              className="login-button"
-              type="button"
-              onClick={iniciarConsulta}
-              disabled={iniciando}
-              style={{ backgroundColor: '#1a8f3c' }}
-            >
-              {iniciando ? 'Iniciando...' : '+ Iniciar consulta'}
-            </button>
-            {errorConsulta && <p className="error-text">{errorConsulta}</p>}
-          </>
-        )}
-
-        {/* Historial de consultas */}
-        <h3 style={{ marginTop: '20px', alignSelf: 'flex-start' }}>Historial de consultas</h3>
-        {consultas.length === 0 ? (
-          <p style={{ color: '#777' }}>Aún no hay consultas registradas.</p>
-        ) : (
-          <ul className="lista-consultas">
-            {consultas.map((c) => (
-              <li key={c.id} style={{ marginBottom: '8px' }}>
-                <strong>{formatearFechaHora(c.hora_entrada)}</strong>
-                {' — '}
-                {c.hora_salida ? (c.diagnostico || 'Sin diagnóstico') : 'En curso'}
-                {c.medicamento_recetado && (
-                  <span style={{ color: '#555' }}> · {c.medicamento_recetado}</span>
+            {consultaAbierta ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Campo etiqueta="Diagnóstico *" className="sm:col-span-2">
+                  <Area
+                    rows={2}
+                    placeholder="Ej. cefalea leve, se administra paracetamol"
+                    value={diagnostico}
+                    onChange={(e) => setDiagnostico(e.target.value)}
+                  />
+                </Campo>
+                <Campo etiqueta="Notas (opcional)">
+                  <Area
+                    rows={2}
+                    placeholder="Observaciones de la atención"
+                    value={notas}
+                    onChange={(e) => setNotas(e.target.value)}
+                  />
+                </Campo>
+                <Campo etiqueta="Medicamento recetado (opcional)">
+                  <Selector
+                    value={idMedicamento}
+                    onChange={(e) => setIdMedicamento(e.target.value)}
+                  >
+                    <option value="">Ninguno</option>
+                    {medicamentos.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.nombre} — {m.cantidad} {m.unidad}
+                      </option>
+                    ))}
+                  </Selector>
+                </Campo>
+                {idMedicamento && (
+                  <Campo etiqueta="Cantidad a descontar">
+                    <Entrada
+                      type="text"
+                      inputMode="numeric"
+                      className="dato"
+                      placeholder="1"
+                      value={cantidadRecetada}
+                      onChange={(e) => setCantidadRecetada(e.target.value.replace(/\D/g, ''))}
+                    />
+                  </Campo>
                 )}
-                {c.notas && (
-                  <p style={{ margin: '2px 0 0', color: '#777', fontSize: '14px' }}>{c.notas}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+                <div className="flex items-end justify-end sm:col-span-2">
+                  <Boton onClick={cerrarConsulta} disabled={cerrando}>
+                    {cerrando ? 'Cerrando…' : 'Cerrar consulta'}
+                  </Boton>
+                </div>
+              </div>
+            ) : (
+              <EstadoVacio
+                Icono={Stethoscope}
+                titulo="Sin consulta en curso"
+                descripcion={`Anota por qué viene ${paciente.nombre.split(' ')[0]} y registra su entrada: aparecerá en el tablero de la pantalla de inicio.`}
+                accion={
+                  <div className="flex flex-wrap items-end justify-center gap-2">
+                    <Campo etiqueta="Motivo de la visita" className="w-64 text-left">
+                      {(id) => <ComboSimple
+                        id={id}
+                        opciones={MOTIVOS_COMUNES}
+                        value={motivo}
+                        onChange={setMotivo}
+                        placeholder="Ej. dolor de cabeza"
+                      />}
+                    </Campo>
+                    <Boton onClick={iniciarConsulta} disabled={iniciando}>
+                      <Plus size={16} strokeWidth={2} />
+                      {iniciando ? 'Iniciando…' : 'Iniciar consulta'}
+                    </Boton>
+                  </div>
+                }
+              />
+            )}
+            {errorConsulta && (
+              <p className="mt-3 text-sm font-medium text-urgente-600">{errorConsulta}</p>
+            )}
+          </Tarjeta>
+
+          {/* Historial como timeline vertical */}
+          <Tarjeta className="p-5">
+            <h2 className="mb-4 font-titulo text-base font-semibold tracking-tight text-tinta-900">
+              Historial de consultas
+            </h2>
+
+            {consultas.length === 0 ? (
+              <EstadoVacio
+                Icono={ClipboardList}
+                titulo="Sin consultas registradas"
+                descripcion="Aquí aparecerá cada visita a la enfermería con su diagnóstico y lo que se administró."
+              />
+            ) : (
+              <ol className="relative ml-4 border-l border-tinta-200">
+                {consultas.map((c) => {
+                  const cerrada = Boolean(c.hora_salida);
+                  return (
+                    <li key={c.id} className="relative pb-6 pl-8 last:pb-1">
+                      {/* Ícono del evento sobre la línea */}
+                      <span
+                        className={`absolute -left-4 top-0 flex h-8 w-8 items-center justify-center rounded-full ring-4 ring-hoja ${
+                          cerrada ? 'bg-eucalipto-50 text-eucalipto-700' : 'bg-aviso-50 text-aviso-600'
+                        }`}
+                      >
+                        {cerrada ? (
+                          <Stethoscope size={14} strokeWidth={2} />
+                        ) : (
+                          <Clock size={14} strokeWidth={2} />
+                        )}
+                      </span>
+
+                      {/* Fecha destacada */}
+                      <p className="dato text-sm text-tinta-500">
+                        {formatearFechaHora(c.hora_entrada)}
+                        {!cerrada && <span className="ml-2 font-sans text-aviso-800">· En curso</span>}
+                      </p>
+
+                      {/* Diagnóstico como texto principal; el motivo, debajo */}
+                      <p className="mt-0.5 text-sm font-medium text-tinta-900">
+                        {c.diagnostico ||
+                          (cerrada ? 'Sin diagnóstico capturado' : 'Consulta en atención')}
+                      </p>
+                      {c.motivo && (
+                        <p className="text-sm text-tinta-500">Motivo: {c.motivo}</p>
+                      )}
+
+                      {/* Medicamento como badge */}
+                      {c.medicamento_recetado && (
+                        <Insignia tono="activo" className="mt-1.5">
+                          <Pill size={11} strokeWidth={2.5} />
+                          {c.medicamento_recetado}
+                        </Insignia>
+                      )}
+
+                      {c.notas && <p className="mt-1 text-sm text-tinta-500">{c.notas}</p>}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Tarjeta>
+        </div>
       </div>
+
+      {/* Zona de riesgo: eliminar el expediente (solo administradores) */}
+      {esAdmin && (
+        <div className="mt-6 rounded-panel border border-urgente-200 bg-hoja p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-titulo text-base font-semibold tracking-tight text-urgente-800">
+                Zona de riesgo
+              </h2>
+              <p className="mt-0.5 text-sm text-tinta-600">
+                El expediente y su historial dejarán de estar disponibles en el sistema.
+              </p>
+            </div>
+            <Boton variante="peligro" onClick={() => setModalEliminar(true)}>
+              <Trash2 size={15} strokeWidth={2} />
+              Eliminar paciente
+            </Boton>
+          </div>
+          {errorEliminar && (
+            <p className="mt-3 text-sm font-medium text-urgente-600">{errorEliminar}</p>
+          )}
+        </div>
+      )}
+
+      <ModalConfirmacion
+        abierto={modalEliminar}
+        titulo={`¿Eliminar el expediente de ${paciente.nombre}?`}
+        descripcion="Dejará de aparecer en búsquedas, listas y en el tablero, junto con sus alertas médicas y su historial. El expediente quedará archivado y puede recuperarse contactando al administrador del sistema."
+        cargando={eliminando}
+        onConfirmar={eliminarPaciente}
+        onCancelar={() => setModalEliminar(false)}
+      />
     </Layout>
   );
 }

@@ -1,10 +1,32 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { UserPlus, ArrowRight } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
+import {
+  ContenedorPagina, EncabezadoPagina, Tarjeta, Campo, Entrada, EntradaConPrefijo,
+  ToggleSiNo, Boton, BarraAcciones, CirculoIniciales, ComboMultiple,
+} from './ui';
+import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES } from './catalogos';
 
 export default function RegistrarPaciente() {
   const navigate = useNavigate();
+
+  // Últimos pacientes registrados (GET /api/pacientes-recientes)
+  const [recientes, setRecientes] = useState([]);
+
+  useEffect(() => {
+    const cargarRecientes = async () => {
+      try {
+        const respuesta = await apiFetch('/api/pacientes-recientes');
+        const datos = await respuesta.json();
+        if (respuesta.ok) setRecientes(datos);
+      } catch {
+        // Si falla, simplemente no se muestra la lista (no es crítico)
+      }
+    };
+    cargarRecientes();
+  }, []);
 
   const [nombre, setNombre] = useState('');
   // Solo guardamos los números; el prefijo "UP" es fijo (ej. UP240231)
@@ -24,26 +46,27 @@ export default function RegistrarPaciente() {
   // Formato de correo válido: algo@dominio.com (no cualquier texto)
   const correoValido = correo === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
 
-  const handleRegistrar = async () => {
+  const handleRegistrar = async (e) => {
+    e.preventDefault();
     // Nombre y matrícula son obligatorios; el resto es opcional
     if (!nombre || !matriculaNum) {
-      setMensajeError('El nombre y la matrícula son obligatorios');
+      setMensajeError('Falta capturar el nombre o la matrícula: los dos son obligatorios');
       return;
     }
 
     // El correo es opcional, pero si lo escriben debe tener formato válido
     if (!correoValido) {
-      setMensajeError('Escribe un correo válido (ej. nombre@gmail.com)');
+      setMensajeError('El correo no tiene un formato válido (ej. nombre@gmail.com)');
       return;
     }
 
     // Si marcaron "Sí" pero no escribieron nada, pedimos el detalle
     if (tieneAlergias && !alergias.trim()) {
-      setMensajeError('Especifica las alergias o marca "No"');
+      setMensajeError('Anota cuáles son las alergias o marca "No"');
       return;
     }
     if (tieneCronicas && !enfermedadesCronicas.trim()) {
-      setMensajeError('Especifica las enfermedades crónicas o marca "No"');
+      setMensajeError('Anota cuáles son las enfermedades crónicas o marca "No"');
       return;
     }
 
@@ -72,13 +95,13 @@ export default function RegistrarPaciente() {
 
       if (!respuesta.ok) {
         // El backend manda 400 si la matrícula ya existe o faltan datos
-        setMensajeError(datos.mensaje || 'No se pudo registrar el paciente');
+        setMensajeError(datos.mensaje || 'No se pudo registrar al paciente');
         return;
       }
 
       // Al guardar, vamos directo al expediente del paciente nuevo
       navigate(`/expediente/${datos.id}`);
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);
@@ -87,136 +110,152 @@ export default function RegistrarPaciente() {
 
   return (
     <Layout>
-      <div className="login-card">
-        <h2 className="login-title">Registrar Paciente</h2>
-
-        <input
-          className="login-input"
-          type="text"
-          placeholder="Nombre completo"
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
+      <ContenedorPagina ancho="md">
+        <EncabezadoPagina
+          titulo="Registrar paciente"
+          contexto="Registra a un alumno o al personal que aún no tiene expediente; solo nombre y matrícula son obligatorios."
         />
 
-        {/* Matrícula: el prefijo "UP" es fijo, solo se rellenan los números */}
-        <div className="input-group">
-          <span className="input-prefix">UP</span>
-          <input
-            className="login-input input-con-prefijo"
-            type="text"
-            inputMode="numeric"
-            placeholder="240231"
-            value={matriculaNum}
-            onChange={(e) => setMatriculaNum(e.target.value.replace(/\D/g, ''))}
-          />
-        </div>
+        <Tarjeta className="p-6">
+          <form onSubmit={handleRegistrar}>
+            <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+              {/* Nombre: ancho completo */}
+              <Campo etiqueta="Nombre completo *" className="sm:col-span-2">
+                <Entrada
+                  type="text"
+                  placeholder="Ej. Juan Pérez García"
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                />
+              </Campo>
 
-        <input
-          className="login-input"
-          type="date"
-          placeholder="Fecha de nacimiento"
-          value={fechaNacimiento}
-          onChange={(e) => setFechaNacimiento(e.target.value)}
-        />
+              {/* Matrícula + fecha de nacimiento en la misma fila */}
+              <Campo etiqueta="Matrícula *">
+                <EntradaConPrefijo
+                  prefijo="UP"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="240231"
+                  value={matriculaNum}
+                  onChange={(e) => setMatriculaNum(e.target.value.replace(/\D/g, ''))}
+                />
+              </Campo>
+              <Campo etiqueta="Fecha de nacimiento">
+                <Entrada
+                  type="date"
+                  className="dato"
+                  value={fechaNacimiento}
+                  onChange={(e) => setFechaNacimiento(e.target.value)}
+                />
+              </Campo>
 
-        <input
-          className={`login-input ${!correoValido ? 'input-error' : ''}`}
-          type="email"
-          placeholder="Correo (ej. nombre@gmail.com)"
-          value={correo}
-          onChange={(e) => setCorreo(e.target.value)}
-        />
-        {!correoValido && (
-          <p className="campo-error">Formato de correo no válido</p>
+              {/* Correo + teléfono en la misma fila */}
+              <Campo etiqueta="Correo">
+                <Entrada
+                  type="email"
+                  invalido={!correoValido}
+                  placeholder="nombre@gmail.com"
+                  value={correo}
+                  onChange={(e) => setCorreo(e.target.value)}
+                />
+                {!correoValido && (
+                  <span className="mt-1 block text-sm text-urgente-600">
+                    El correo no tiene un formato válido
+                  </span>
+                )}
+              </Campo>
+              <Campo etiqueta="Teléfono">
+                <Entrada
+                  type="tel"
+                  className="dato"
+                  placeholder="10 dígitos"
+                  value={telefono}
+                  onChange={(e) => setTelefono(e.target.value)}
+                />
+              </Campo>
+
+              {/* Alergias y crónicas lado a lado, con toggle Sí/No */}
+              <div>
+                <ToggleSiNo
+                  etiqueta="¿Tiene alergias?"
+                  valor={tieneAlergias}
+                  alCambiar={(v) => { setTieneAlergias(v); if (!v) setAlergias(''); }}
+                />
+                {tieneAlergias && (
+                  <div className="mt-2">
+                    <ComboMultiple
+                      opciones={ALERGIAS_COMUNES}
+                      value={alergias}
+                      onChange={setAlergias}
+                      placeholder="Buscar o escribir alergia…"
+                    />
+                  </div>
+                )}
+              </div>
+              <div>
+                <ToggleSiNo
+                  etiqueta="¿Tiene enfermedades crónicas?"
+                  valor={tieneCronicas}
+                  alCambiar={(v) => { setTieneCronicas(v); if (!v) setEnfermedadesCronicas(''); }}
+                />
+                {tieneCronicas && (
+                  <div className="mt-2">
+                    <ComboMultiple
+                      opciones={ENFERMEDADES_CRONICAS_COMUNES}
+                      value={enfermedadesCronicas}
+                      onChange={setEnfermedadesCronicas}
+                      placeholder="Buscar o escribir enfermedad…"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {mensajeError && (
+              <p className="mt-4 text-sm font-medium text-urgente-600">{mensajeError}</p>
+            )}
+
+            <BarraAcciones>
+              <Boton type="submit" disabled={cargando}>
+                <UserPlus size={16} strokeWidth={2} />
+                {cargando ? 'Registrando…' : 'Registrar paciente'}
+              </Boton>
+            </BarraAcciones>
+          </form>
+        </Tarjeta>
+
+        {/* Patrón formulario + lista: los últimos registrados */}
+        {recientes.length > 0 && (
+          <Tarjeta className="mt-6">
+            <header className="border-b border-tinta-100 px-5 py-4">
+              <h2 className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
+                Registrados recientemente
+              </h2>
+            </header>
+            <ul className="divide-y divide-tinta-100">
+              {recientes.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/expediente/${p.id}`)}
+                    className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors duration-150 hover:bg-tinta-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eucalipto-500"
+                  >
+                    <CirculoIniciales nombre={p.nombre} tamano="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-tinta-900">
+                        {p.nombre}
+                      </span>
+                      <span className="dato block text-sm text-tinta-500">{p.matricula}</span>
+                    </span>
+                    <ArrowRight size={16} strokeWidth={2} className="shrink-0 text-tinta-300" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Tarjeta>
         )}
-
-        <input
-          className="login-input"
-          type="tel"
-          placeholder="Teléfono"
-          value={telefono}
-          onChange={(e) => setTelefono(e.target.value)}
-        />
-
-        {/* ¿Tiene alergias? Solo si es "Sí" se muestra el campo de texto */}
-        <div className="pregunta-grupo">
-          <span className="campo-label">¿Tiene alergias?</span>
-          <div className="opciones-siNo">
-            <label className="opcion-radio">
-              <input
-                type="radio"
-                name="alergias"
-                checked={tieneAlergias === true}
-                onChange={() => setTieneAlergias(true)}
-              />
-              Sí
-            </label>
-            <label className="opcion-radio">
-              <input
-                type="radio"
-                name="alergias"
-                checked={tieneAlergias === false}
-                onChange={() => { setTieneAlergias(false); setAlergias(''); }}
-              />
-              No
-            </label>
-          </div>
-        </div>
-        {tieneAlergias && (
-          <textarea
-            className="login-input"
-            style={{ height: '70px', paddingTop: '10px', resize: 'vertical' }}
-            placeholder="¿Cuáles? (ej. penicilina, nueces)"
-            value={alergias}
-            onChange={(e) => setAlergias(e.target.value)}
-          />
-        )}
-
-        {/* ¿Tiene enfermedades crónicas? Mismo comportamiento */}
-        <div className="pregunta-grupo">
-          <span className="campo-label">¿Tiene enfermedades crónicas?</span>
-          <div className="opciones-siNo">
-            <label className="opcion-radio">
-              <input
-                type="radio"
-                name="cronicas"
-                checked={tieneCronicas === true}
-                onChange={() => setTieneCronicas(true)}
-              />
-              Sí
-            </label>
-            <label className="opcion-radio">
-              <input
-                type="radio"
-                name="cronicas"
-                checked={tieneCronicas === false}
-                onChange={() => { setTieneCronicas(false); setEnfermedadesCronicas(''); }}
-              />
-              No
-            </label>
-          </div>
-        </div>
-        {tieneCronicas && (
-          <textarea
-            className="login-input"
-            style={{ height: '70px', paddingTop: '10px', resize: 'vertical' }}
-            placeholder="¿Cuáles? (ej. asma, diabetes)"
-            value={enfermedadesCronicas}
-            onChange={(e) => setEnfermedadesCronicas(e.target.value)}
-          />
-        )}
-
-        <button
-          className="login-button"
-          type="button"
-          onClick={handleRegistrar}
-          disabled={cargando}
-        >
-          {cargando ? 'Guardando...' : 'Registrar paciente'}
-        </button>
-
-        {mensajeError && <p className="error-text">{mensajeError}</p>}
-      </div>
+      </ContenedorPagina>
     </Layout>
   );
 }

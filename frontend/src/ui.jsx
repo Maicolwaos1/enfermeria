@@ -69,10 +69,26 @@ export function Etiqueta({ htmlFor, children }) {
 //   <Campo etiqueta="Alergias">{(id) => <ComboMultiple id={id} … />}</Campo>
 export function Campo({ etiqueta, error, className = '', children }) {
   const id = useId();
+
+  // El control puede venir acompañado de más nodos (un mensaje de
+  // validación debajo, por ejemplo). El id se le pone SOLO al primer
+  // elemento —el campo— y el resto pasa intacto. Clonar el conjunto
+  // completo daría un elemento con type undefined y tumbaría la pantalla.
+  let contenido;
+  if (typeof children === 'function') {
+    contenido = children(id);
+  } else {
+    const hijos = React.Children.toArray(children);
+    const primero = hijos.findIndex((hijo) => React.isValidElement(hijo));
+    contenido = hijos.map((hijo, i) =>
+      i === primero ? React.cloneElement(hijo, { id }) : hijo
+    );
+  }
+
   return (
     <div className={className}>
       <Etiqueta htmlFor={id}>{etiqueta}</Etiqueta>
-      {typeof children === 'function' ? children(id) : React.cloneElement(children, { id })}
+      {contenido}
       {error && <p className="mt-1 text-sm text-urgente-600">{error}</p>}
     </div>
   );

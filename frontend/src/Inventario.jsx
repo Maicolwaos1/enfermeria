@@ -5,16 +5,17 @@ import Layout from './Layout';
 import { TarjetaMetrica, Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina, ComboSimple } from './ui';
 import { MEDICAMENTOS_COMUNES, UNIDADES_COMUNES } from './catalogos';
 
-// Badge de estado del stock por fila
+// Estado del stock por fila. Stock bajo es "aviso", no "urgente":
+// el rojo se reserva para alergias y vencidos.
 function BadgeEstado({ enStockBajo }) {
+  const base =
+    'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em]';
   return enStockBajo ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+    <span className={`${base} bg-aviso-50 text-aviso-800`}>
       <TriangleAlert size={12} strokeWidth={2.5} /> Stock bajo
     </span>
   ) : (
-    <span className="inline-flex items-center rounded-full bg-salud-50 px-2.5 py-0.5 text-xs font-semibold text-salud-700">
-      Stock ok
-    </span>
+    <span className={`${base} bg-tinta-100 text-tinta-700`}>Stock ok</span>
   );
 }
 
@@ -65,7 +66,7 @@ export default function Inventario() {
   const agregarMedicamento = async (e) => {
     e.preventDefault();
     if (!nombre.trim()) {
-      setMensajeError('Escribe el nombre del medicamento');
+      setMensajeError('Falta el nombre del medicamento');
       return;
     }
 
@@ -136,10 +137,13 @@ export default function Inventario() {
     }
   };
 
+  const claseEncabezadoTabla =
+    'px-5 py-3 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500';
+
   return (
     <Layout>
       <EncabezadoPagina
-        titulo="Inventario de Medicamentos"
+        titulo="Inventario de medicamentos"
         contexto={
           cargando
             ? 'Cargando…'
@@ -147,7 +151,7 @@ export default function Inventario() {
         }
       />
 
-      {/* Tarjetas resumen (mismo estilo que el Inicio) */}
+      {/* Tarjetas resumen */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:max-w-2xl">
         <TarjetaMetrica
           Icono={PillBottle}
@@ -164,20 +168,22 @@ export default function Inventario() {
 
       {/* Tabla del inventario */}
       <Tarjeta>
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-marino-100 px-5 py-4">
-          <h2 className="text-[15px] font-semibold tracking-tight text-marino-800">Medicamentos</h2>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-tinta-100 px-5 py-4">
+          <h2 className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
+            Medicamentos
+          </h2>
           <Boton
             variante={mostrarFormulario ? 'suave' : 'primario'}
             onClick={() => { setMostrarFormulario((v) => !v); setMensajeError(''); }}
           >
-            {mostrarFormulario ? <X size={16} /> : <Plus size={16} />}
+            {mostrarFormulario ? <X size={16} strokeWidth={2} /> : <Plus size={16} strokeWidth={2} />}
             {mostrarFormulario ? 'Cancelar' : 'Agregar medicamento'}
           </Boton>
         </header>
 
         {/* Formulario para agregar (campos relacionados en la misma fila) */}
         {mostrarFormulario && (
-          <form onSubmit={agregarMedicamento} className="border-b border-marino-100 bg-marino-50/50 px-5 py-4">
+          <form onSubmit={agregarMedicamento} className="border-b border-tinta-100 bg-tinta-50 px-5 py-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="block sm:col-span-3">
                 <Etiqueta>Nombre *</Etiqueta>
@@ -193,6 +199,7 @@ export default function Inventario() {
                 <Entrada
                   type="text"
                   inputMode="numeric"
+                  className="dato"
                   placeholder="0"
                   value={cantidad}
                   onChange={(e) => setCantidad(e.target.value.replace(/\D/g, ''))}
@@ -212,64 +219,67 @@ export default function Inventario() {
                 <Entrada
                   type="text"
                   inputMode="numeric"
-                  placeholder="0"
+                  className="dato"
+                  placeholder="1"
                   value={cantidadMinima}
                   onChange={(e) => setCantidadMinima(e.target.value.replace(/\D/g, ''))}
                 />
               </label>
             </div>
-            <Boton type="submit" disabled={guardando} className="mt-4">
-              {guardando ? 'Guardando…' : 'Guardar medicamento'}
-            </Boton>
+            <div className="mt-4 flex justify-end">
+              <Boton type="submit" disabled={guardando}>
+                {guardando ? 'Guardando…' : 'Guardar medicamento'}
+              </Boton>
+            </div>
           </form>
         )}
 
         {mensajeError && (
-          <p className="border-b border-marino-100 px-5 py-3 text-sm font-medium text-red-600">
+          <p className="border-b border-tinta-100 px-5 py-3 text-sm font-medium text-urgente-600">
             {mensajeError}
           </p>
         )}
 
         {cargando ? (
-          <p className="px-5 py-6 text-sm text-marino-400">Cargando inventario…</p>
+          <p className="px-5 py-6 text-sm text-tinta-500">Cargando inventario…</p>
         ) : medicamentos.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-marino-400">Aún no hay medicamentos registrados.</p>
+          <p className="px-5 py-6 text-sm text-tinta-500">Aún no hay medicamentos registrados.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-marino-100 text-xs font-semibold uppercase tracking-wide text-marino-400">
-                  <th className="px-5 py-3">Medicamento</th>
-                  <th className="px-5 py-3">Cantidad</th>
-                  <th className="px-5 py-3">Unidad</th>
-                  <th className="px-5 py-3">Estado</th>
-                  <th className="px-5 py-3"></th>
+                <tr className="border-b border-tinta-100">
+                  <th className={claseEncabezadoTabla}>Medicamento</th>
+                  <th className={`${claseEncabezadoTabla} text-right`}>Cantidad</th>
+                  <th className={claseEncabezadoTabla}>Unidad</th>
+                  <th className={claseEncabezadoTabla}>Estado</th>
+                  <th className={claseEncabezadoTabla}></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-marino-50 text-sm text-marino-800">
+              <tbody className="divide-y divide-tinta-100 text-sm text-tinta-800">
                 {medicamentos.map((m) => (
-                  <tr key={m.id} className="hover:bg-marino-50/50">
+                  <tr key={m.id} className="transition-colors duration-150 hover:bg-tinta-50">
                     <td className="px-5 py-3.5 font-medium">{m.nombre}</td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-5 py-3.5 text-right">
                       {editandoId === m.id ? (
-                        <input
+                        <Entrada
                           type="text"
                           inputMode="numeric"
                           autoFocus
-                          className="w-20 rounded-lg border-marino-200 py-1.5 text-sm focus:border-salud-500 focus:ring-salud-500"
+                          className="dato w-24 text-right"
                           value={cantidadEditada}
                           onChange={(e) => setCantidadEditada(e.target.value.replace(/\D/g, ''))}
                           onKeyDown={(e) => e.key === 'Enter' && guardarCantidad()}
                         />
                       ) : (
-                        m.cantidad
+                        <span className="dato">{m.cantidad}</span>
                       )}
                     </td>
-                    <td className="px-5 py-3.5 text-marino-500">{m.unidad}</td>
+                    <td className="px-5 py-3.5 text-tinta-500">{m.unidad}</td>
                     <td className="px-5 py-3.5">
                       <BadgeEstado enStockBajo={m.cantidad < m.cantidad_minima} />
                     </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
                       {editandoId === m.id ? (
                         <>
                           <Boton tamano="sm" onClick={guardarCantidad} disabled={guardandoEdicion}>
@@ -286,7 +296,7 @@ export default function Inventario() {
                         </>
                       ) : (
                         <Boton tamano="sm" variante="contorno" onClick={() => abrirEdicion(m)}>
-                          Editar
+                          Reabastecer
                         </Boton>
                       )}
                     </td>

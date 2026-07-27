@@ -3,7 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill, Trash2 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
-import { Tarjeta, Etiqueta, Entrada, Area, Selector, Boton, CirculoIniciales, ModalConfirmacion, ComboMultiple } from './ui';
+import {
+  Tarjeta, Etiqueta, Entrada, Area, Selector, Boton, CirculoIniciales,
+  ModalConfirmacion, ComboMultiple,
+} from './ui';
 import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES } from './catalogos';
 
 // "02/07/2026" para la fecha de nacimiento (sin la hora del ISO)
@@ -20,20 +23,20 @@ function formatearFechaHora(valor) {
   if (!valor) return '';
   const fecha = new Date(valor);
   if (isNaN(fecha)) return String(valor);
-  return fecha.toLocaleString('es-MX', {
+  return new Intl.DateTimeFormat('es-MX', {
     day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
-  });
+  }).format(fecha);
 }
 
 // Renglón etiqueta / valor de los datos generales
-function Dato({ etiqueta, valor }) {
+function Dato({ etiqueta, valor, esDato = false }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5">
-      <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-marino-400">
+      <span className="shrink-0 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500">
         {etiqueta}
       </span>
-      <span className="text-right text-sm text-marino-800">{valor}</span>
+      <span className={`text-right text-sm text-tinta-800 ${esDato ? 'dato' : ''}`}>{valor}</span>
     </div>
   );
 }
@@ -80,6 +83,7 @@ export default function Expediente() {
 
   // La consulta "en curso" es la que todavía no tiene hora de salida
   const consultaAbierta = consultas.find((c) => !c.hora_salida);
+  const tieneAlertas = Boolean(paciente?.alergias || paciente?.enfermedades_cronicas);
 
   const cargarExpediente = useCallback(async () => {
     try {
@@ -140,7 +144,7 @@ export default function Expediente() {
       const datos = await respuesta.json();
 
       if (!respuesta.ok) {
-        setMensajeError(datos.mensaje || 'No se pudieron guardar las alergias');
+        setMensajeError(datos.mensaje || 'No se pudieron guardar las alertas médicas');
         return;
       }
 
@@ -259,7 +263,7 @@ export default function Expediente() {
   // --- Sprint 5: cerrar la consulta en curso con diagnóstico y notas ---
   const cerrarConsulta = async () => {
     if (!diagnostico.trim()) {
-      setErrorConsulta('Escribe el diagnóstico antes de cerrar la consulta');
+      setErrorConsulta('Falta el diagnóstico: es lo que queda en el expediente');
       return;
     }
 
@@ -298,7 +302,7 @@ export default function Expediente() {
   if (cargando) {
     return (
       <Layout>
-        <p className="text-sm text-marino-400">Cargando expediente…</p>
+        <p className="text-sm text-tinta-500">Cargando expediente…</p>
       </Layout>
     );
   }
@@ -306,8 +310,8 @@ export default function Expediente() {
   if (mensajeError && !paciente) {
     return (
       <Layout>
-        <div className="max-w-md rounded-xl border border-red-200 bg-red-50 p-5">
-          <p className="text-sm font-medium text-red-700">{mensajeError}</p>
+        <div className="max-w-md rounded-panel border border-urgente-200 bg-urgente-50 p-5">
+          <p className="text-sm text-urgente-800">{mensajeError}</p>
           <Boton className="mt-4" onClick={() => navigate('/buscar')}>
             Volver a buscar
           </Boton>
@@ -318,15 +322,17 @@ export default function Expediente() {
 
   return (
     <Layout>
-      {/* Encabezado: identidad del paciente */}
+      {/* Encabezado: identidad del paciente, alineado con las tarjetas */}
       <header className="mb-6 flex items-center gap-4">
-        <CirculoIniciales nombre={paciente.nombre} tono="marinoFuerte" tamano="lg" />
+        <CirculoIniciales nombre={paciente.nombre} tono="tintaFuerte" />
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight text-marino-900">
+          <h1 className="truncate font-titulo text-xl font-semibold tracking-tight text-tinta-900">
             {paciente.nombre}
           </h1>
-          <p className="text-sm text-marino-500">
-            {paciente.matricula} · Nacimiento: {formatearFecha(paciente.fecha_nacimiento)}
+          <p className="text-sm text-tinta-500">
+            <span className="dato">{paciente.matricula}</span>
+            {' · Nacimiento: '}
+            <span className="dato">{formatearFecha(paciente.fecha_nacimiento)}</span>
           </p>
         </div>
       </header>
@@ -335,30 +341,30 @@ export default function Expediente() {
         {/* Columna izquierda: datos y alertas médicas */}
         <div className="space-y-6">
           <Tarjeta className="p-5">
-            <h2 className="mb-2 text-[15px] font-semibold tracking-tight text-marino-800">
+            <h2 className="mb-2 font-titulo text-base font-semibold tracking-tight text-tinta-900">
               Datos generales
             </h2>
-            <div className="divide-y divide-marino-50">
-              <Dato etiqueta="Matrícula" valor={paciente.matricula} />
+            <div className="divide-y divide-tinta-100">
+              <Dato etiqueta="Matrícula" valor={paciente.matricula} esDato />
 
               {/* Nacimiento: editable inline (lápiz -> input date + guardar/cancelar) */}
               <div className="py-1.5">
                 <div className="flex items-baseline justify-between gap-4">
-                  <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-marino-400">
+                  <span className="shrink-0 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500">
                     Nacimiento
                   </span>
                   {!editandoFecha && (
                     <span className="flex items-center gap-2">
-                      <span className="text-sm text-marino-800">
+                      <span className="dato text-sm text-tinta-800">
                         {formatearFecha(paciente.fecha_nacimiento)}
                       </span>
                       <button
                         type="button"
                         onClick={abrirEdicionFecha}
                         aria-label="Editar fecha de nacimiento"
-                        className="text-marino-300 transition-colors hover:text-salud-600"
+                        className="rounded-control text-tinta-400 transition-colors duration-150 hover:text-eucalipto-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
                       >
-                        <Pencil size={13} strokeWidth={2.25} />
+                        <Pencil size={13} strokeWidth={2} />
                       </button>
                     </span>
                   )}
@@ -367,7 +373,7 @@ export default function Expediente() {
                   <div className="mt-2 flex items-center gap-2">
                     <Entrada
                       type="date"
-                      className="py-1.5"
+                      className="dato"
                       value={fechaEditada}
                       onChange={(e) => setFechaEditada(e.target.value)}
                     />
@@ -380,37 +386,37 @@ export default function Expediente() {
                   </div>
                 )}
                 {errorFecha && (
-                  <p className="mt-1 text-xs font-medium text-red-600">{errorFecha}</p>
+                  <p className="mt-1 text-sm text-urgente-600">{errorFecha}</p>
                 )}
               </div>
 
               <Dato etiqueta="Correo" valor={paciente.correo || 'No registrado'} />
-              <Dato etiqueta="Teléfono" valor={paciente.telefono || 'No registrado'} />
+              <Dato
+                etiqueta="Teléfono"
+                valor={paciente.telefono || 'No registrado'}
+                esDato={Boolean(paciente.telefono)}
+              />
             </div>
           </Tarjeta>
 
-          {/* Alertas médicas (rojo reservado justo para esto) */}
-          <section
-            className={`rounded-xl border p-5 shadow-sm ${
-              paciente.alergias || paciente.enfermedades_cronicas
-                ? 'border-red-200 bg-red-50'
-                : 'border-marino-100 bg-white'
+          {/* Alertas médicas: aquí sí manda el rojo (urgente) */}
+          <div
+            className={`rounded-panel border p-5 ${
+              tieneAlertas ? 'border-urgente-200 bg-urgente-50' : 'border-tinta-200 bg-hoja'
             }`}
           >
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2
-                className={`flex items-center gap-2 text-[15px] font-semibold tracking-tight ${
-                  paciente.alergias || paciente.enfermedades_cronicas
-                    ? 'text-red-700'
-                    : 'text-marino-800'
+                className={`flex items-center gap-2 font-titulo text-base font-semibold tracking-tight ${
+                  tieneAlertas ? 'text-urgente-800' : 'text-tinta-900'
                 }`}
               >
-                <TriangleAlert size={17} strokeWidth={2.25} />
+                <TriangleAlert size={17} strokeWidth={2} />
                 Alertas médicas
               </h2>
               {!editando && (
                 <Boton tamano="sm" variante="contorno" onClick={abrirEdicion}>
-                  <Pencil size={12} strokeWidth={2.25} /> Editar
+                  <Pencil size={12} strokeWidth={2} /> Editar
                 </Boton>
               )}
             </div>
@@ -444,49 +450,51 @@ export default function Expediente() {
                   </Boton>
                 </div>
                 {mensajeError && (
-                  <p className="text-sm font-medium text-red-600">{mensajeError}</p>
+                  <p className="text-sm font-medium text-urgente-600">{mensajeError}</p>
                 )}
               </div>
-            ) : paciente.alergias || paciente.enfermedades_cronicas ? (
-              <div className="space-y-1.5 text-sm text-red-800">
+            ) : tieneAlertas ? (
+              <div className="space-y-1.5 text-sm text-urgente-800">
                 {paciente.alergias && (
                   <p>
-                    <span className="font-semibold">Alergias:</span> {paciente.alergias}
+                    <span className="font-medium">Alergias:</span> {paciente.alergias}
                   </p>
                 )}
                 {paciente.enfermedades_cronicas && (
                   <p>
-                    <span className="font-semibold">Enfermedades crónicas:</span>{' '}
+                    <span className="font-medium">Enfermedades crónicas:</span>{' '}
                     {paciente.enfermedades_cronicas}
                   </p>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-marino-400">
+              <p className="text-sm text-tinta-500">
                 Sin alergias ni enfermedades crónicas registradas.
               </p>
             )}
-          </section>
+          </div>
         </div>
 
         {/* Columna derecha: consulta actual + historial */}
         <div className="space-y-6 xl:col-span-2">
           {/* Aviso de stock tras recetar (agotado / insuficiente) */}
           {avisoStock && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-              <TriangleAlert size={17} className="mt-0.5 shrink-0 text-amber-600" />
-              <p className="text-sm text-amber-800">{avisoStock}</p>
+            <div className="flex items-start gap-2 rounded-panel border border-aviso-200 bg-aviso-50 px-4 py-3">
+              <TriangleAlert size={17} strokeWidth={2} className="mt-0.5 shrink-0 text-aviso-600" />
+              <p className="text-sm text-aviso-800">{avisoStock}</p>
             </div>
           )}
 
           {/* Consulta (Sprint 5): iniciar o atender/cerrar la que está en curso */}
           <Tarjeta className="p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[15px] font-semibold tracking-tight text-marino-800">Consulta</h2>
+              <h2 className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
+                Consulta
+              </h2>
               {consultaAbierta && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-aviso-50 px-3 py-1 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-aviso-800">
                   <Clock size={13} strokeWidth={2.5} />
-                  En curso desde {formatearFechaHora(consultaAbierta.hora_entrada)}
+                  En curso desde <span className="dato normal-case">{formatearFechaHora(consultaAbierta.hora_entrada)}</span>
                 </span>
               )}
             </div>
@@ -531,6 +539,7 @@ export default function Expediente() {
                     <Entrada
                       type="text"
                       inputMode="numeric"
+                      className="dato"
                       placeholder="1"
                       value={cantidadRecetada}
                       onChange={(e) => setCantidadRecetada(e.target.value.replace(/\D/g, ''))}
@@ -545,63 +554,63 @@ export default function Expediente() {
               </div>
             ) : (
               <Boton onClick={iniciarConsulta} disabled={iniciando}>
-                <Plus size={16} strokeWidth={2.25} />
+                <Plus size={16} strokeWidth={2} />
                 {iniciando ? 'Iniciando…' : 'Iniciar consulta'}
               </Boton>
             )}
             {errorConsulta && (
-              <p className="mt-3 text-sm font-medium text-red-600">{errorConsulta}</p>
+              <p className="mt-3 text-sm font-medium text-urgente-600">{errorConsulta}</p>
             )}
           </Tarjeta>
 
           {/* Historial como timeline vertical */}
           <Tarjeta className="p-5">
-            <h2 className="mb-4 text-[15px] font-semibold tracking-tight text-marino-800">
+            <h2 className="mb-4 font-titulo text-base font-semibold tracking-tight text-tinta-900">
               Historial de consultas
             </h2>
 
             {consultas.length === 0 ? (
-              <p className="text-sm text-marino-400">Aún no hay consultas registradas.</p>
+              <p className="text-sm text-tinta-500">Aún no hay consultas registradas.</p>
             ) : (
-              <ol className="relative ml-4 border-l-2 border-marino-100">
+              <ol className="relative ml-4 border-l border-tinta-200">
                 {consultas.map((c) => {
                   const cerrada = Boolean(c.hora_salida);
                   return (
                     <li key={c.id} className="relative pb-6 pl-8 last:pb-1">
                       {/* Ícono del evento sobre la línea */}
                       <span
-                        className={`absolute -left-[17px] top-0 flex h-8 w-8 items-center justify-center rounded-full ring-4 ring-white ${
-                          cerrada ? 'bg-salud-100 text-salud-700' : 'bg-amber-100 text-amber-600'
+                        className={`absolute -left-4 top-0 flex h-8 w-8 items-center justify-center rounded-full ring-4 ring-hoja ${
+                          cerrada ? 'bg-eucalipto-50 text-eucalipto-700' : 'bg-aviso-50 text-aviso-600'
                         }`}
                       >
                         {cerrada ? (
-                          <Stethoscope size={14} strokeWidth={2.25} />
+                          <Stethoscope size={14} strokeWidth={2} />
                         ) : (
-                          <Clock size={14} strokeWidth={2.25} />
+                          <Clock size={14} strokeWidth={2} />
                         )}
                       </span>
 
                       {/* Fecha destacada */}
-                      <p className="text-xs font-semibold uppercase tracking-wide text-marino-400">
+                      <p className="dato text-sm text-tinta-500">
                         {formatearFechaHora(c.hora_entrada)}
-                        {!cerrada && <span className="ml-2 text-amber-600">· En curso</span>}
+                        {!cerrada && <span className="ml-2 font-sans text-aviso-800">· En curso</span>}
                       </p>
 
                       {/* Diagnóstico como texto principal */}
-                      <p className="mt-0.5 text-sm font-medium text-marino-900">
+                      <p className="mt-0.5 text-sm font-medium text-tinta-900">
                         {c.diagnostico ||
                           (cerrada ? 'Sin diagnóstico capturado' : 'Consulta en atención')}
                       </p>
 
                       {/* Medicamento como badge */}
                       {c.medicamento_recetado && (
-                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-salud-50 px-2.5 py-0.5 text-xs font-semibold text-salud-700">
+                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-eucalipto-50 px-2.5 py-0.5 text-sm text-eucalipto-800">
                           <Pill size={11} strokeWidth={2.5} />
                           {c.medicamento_recetado}
                         </span>
                       )}
 
-                      {c.notas && <p className="mt-1 text-sm text-marino-500">{c.notas}</p>}
+                      {c.notas && <p className="mt-1 text-sm text-tinta-500">{c.notas}</p>}
                     </li>
                   );
                 })}
@@ -613,31 +622,31 @@ export default function Expediente() {
 
       {/* Zona de riesgo: eliminar el expediente (solo administradores) */}
       {esAdmin && (
-        <div className="mt-6 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+        <div className="mt-6 rounded-panel border border-urgente-200 bg-hoja p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-[15px] font-semibold tracking-tight text-red-700">
+              <h2 className="font-titulo text-base font-semibold tracking-tight text-urgente-800">
                 Zona de riesgo
               </h2>
-              <p className="mt-0.5 text-sm text-marino-600">
+              <p className="mt-0.5 text-sm text-tinta-600">
                 El expediente y su historial dejarán de estar disponibles en el sistema.
               </p>
             </div>
             <Boton variante="peligro" onClick={() => setModalEliminar(true)}>
-              <Trash2 size={15} strokeWidth={2.25} />
+              <Trash2 size={15} strokeWidth={2} />
               Eliminar paciente
             </Boton>
           </div>
           {errorEliminar && (
-            <p className="mt-3 text-sm font-medium text-red-600">{errorEliminar}</p>
+            <p className="mt-3 text-sm font-medium text-urgente-600">{errorEliminar}</p>
           )}
         </div>
       )}
 
       <ModalConfirmacion
         abierto={modalEliminar}
-        titulo={`¿Eliminar a ${paciente.nombre}?`}
-        descripcion="Se eliminará su expediente junto con sus alergias e historial de consultas. Esta acción no se puede deshacer desde la aplicación."
+        titulo={`¿Eliminar el expediente de ${paciente.nombre}?`}
+        descripcion="Dejará de aparecer en búsquedas y listas, junto con sus alertas médicas y su historial de consultas. Esta acción no se puede deshacer desde la aplicación."
         cargando={eliminando}
         onConfirmar={eliminarPaciente}
         onCancelar={() => setModalEliminar(false)}

@@ -264,11 +264,11 @@ export function ToggleSiNo({ valor, alCambiar }) {
 
 // ---------- 5. Botones ----------
 const VARIANTES_BOTON = {
-  primario: 'bg-eucalipto-600 text-white hover:bg-eucalipto-700',
+  primario: 'bg-eucalipto-600 text-hoja hover:bg-eucalipto-700',
   contorno: 'border border-tinta-200 bg-hoja text-tinta-700 hover:border-eucalipto-500 hover:text-eucalipto-700',
   suave: 'bg-tinta-100 text-tinta-700 hover:bg-tinta-200',
   // urgente SOLO para acciones destructivas (eliminar)
-  peligro: 'bg-urgente-600 text-white hover:bg-urgente-800',
+  peligro: 'bg-urgente-600 text-hoja hover:bg-urgente-800',
 };
 
 const TAMANOS_BOTON = {
@@ -420,8 +420,8 @@ function iniciales(nombre) {
 export function CirculoIniciales({ nombre, tono = 'tinta', tamano = 'md' }) {
   const tonos = {
     tinta: 'bg-tinta-100 text-tinta-700',
-    tintaFuerte: 'bg-tinta-800 text-white',
-    eucalipto: 'bg-eucalipto-600 text-white',
+    tintaFuerte: 'bg-tinta-800 text-hoja',
+    eucalipto: 'bg-eucalipto-600 text-hoja',
   };
   const tamanos = {
     sm: 'h-9 w-9 text-sm',

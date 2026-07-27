@@ -41,7 +41,7 @@ export default function BuscarPaciente() {
   const handleBuscar = async (e) => {
     e.preventDefault();
     if (!matriculaNum) {
-      setMensajeError('Escribe una matrícula');
+      setMensajeError('Escribe una matrícula para buscar');
       setPaciente(null);
       return;
     }
@@ -56,7 +56,7 @@ export default function BuscarPaciente() {
 
       if (!respuesta.ok) {
         // El backend manda 404 si no encuentra al paciente
-        setMensajeError(datos.mensaje || 'Paciente no encontrado');
+        setMensajeError(datos.mensaje || `No hay ningún expediente con la matrícula UP${matriculaNum}`);
         return;
       }
 
@@ -73,7 +73,7 @@ export default function BuscarPaciente() {
     <Layout>
       <ContenedorPagina ancho="sm">
         <EncabezadoPagina
-          titulo="Buscar Paciente"
+          titulo="Buscar paciente"
           contexto="Encuentra un expediente por matrícula para ver alergias, datos y consultas."
         />
 
@@ -93,29 +93,29 @@ export default function BuscarPaciente() {
               />
             </div>
             <Boton type="submit" disabled={cargando}>
-              <Search size={16} strokeWidth={2.25} />
+              <Search size={16} strokeWidth={2} />
               {cargando ? 'Buscando…' : 'Buscar'}
             </Boton>
           </form>
 
           {/* No encontrado: mensaje + acción secundaria para registrarlo */}
           {mensajeError && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-marino-100 bg-marino-50/60 px-4 py-3">
-              <p className="text-sm font-medium text-red-600">{mensajeError}</p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-control border border-tinta-200 bg-tinta-50 px-4 py-3">
+              <p className="text-sm text-tinta-700">{mensajeError}</p>
               <Boton variante="contorno" onClick={() => navigate('/pacientes/nuevo')}>
-                <UserPlus size={15} strokeWidth={2.25} />
-                Registrar paciente nuevo
+                <UserPlus size={15} strokeWidth={2} />
+                Dar de alta
               </Boton>
             </div>
           )}
 
           {/* Resultado de la búsqueda */}
           {paciente && (
-            <div className="mt-4 flex items-center gap-4 rounded-lg border border-salud-200 bg-salud-50/60 px-4 py-3.5">
-              <CirculoIniciales nombre={paciente.nombre} tono="salud" />
+            <div className="mt-4 flex items-center gap-4 rounded-control border border-eucalipto-200 bg-eucalipto-50 px-4 py-3.5">
+              <CirculoIniciales nombre={paciente.nombre} tono="eucalipto" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-marino-900">{paciente.nombre}</p>
-                <p className="text-sm text-marino-500">{paciente.matricula}</p>
+                <p className="truncate text-sm font-medium text-tinta-900">{paciente.nombre}</p>
+                <p className="dato text-sm text-tinta-600">{paciente.matricula}</p>
               </div>
               <Boton onClick={() => navigate(`/expediente/${paciente.id}`)}>
                 Ver expediente <ArrowRight size={15} />
@@ -127,28 +127,28 @@ export default function BuscarPaciente() {
         {/* Consultados recientemente (en esta sesión) */}
         {recientes.length > 0 && (
           <Tarjeta className="mt-6">
-            <header className="flex items-center gap-2 border-b border-marino-100 px-5 py-4">
-              <Clock size={17} className="text-marino-400" />
-              <h2 className="text-[15px] font-semibold tracking-tight text-marino-800">
+            <header className="flex items-center gap-2 border-b border-tinta-100 px-5 py-4">
+              <Clock size={17} strokeWidth={2} className="text-tinta-400" />
+              <h2 className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
                 Consultados recientemente
               </h2>
             </header>
-            <ul className="divide-y divide-marino-50">
+            <ul className="divide-y divide-tinta-100">
               {recientes.map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"
                     onClick={() => navigate(`/expediente/${p.id}`)}
-                    className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-marino-50"
+                    className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors duration-150 hover:bg-tinta-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eucalipto-500"
                   >
                     <CirculoIniciales nombre={p.nombre} tamano="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-marino-900">
+                      <span className="block truncate text-sm font-medium text-tinta-900">
                         {p.nombre}
                       </span>
-                      <span className="block text-sm text-marino-500">{p.matricula}</span>
+                      <span className="dato block text-sm text-tinta-500">{p.matricula}</span>
                     </span>
-                    <ArrowRight size={16} className="shrink-0 text-marino-300" />
+                    <ArrowRight size={16} strokeWidth={2} className="shrink-0 text-tinta-300" />
                   </button>
                 </li>
               ))}

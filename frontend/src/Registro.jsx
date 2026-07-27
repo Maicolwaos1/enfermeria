@@ -4,7 +4,7 @@ import { UserRoundPlus, Trash2 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
-  ContenedorPagina, EncabezadoPagina, Tarjeta, Etiqueta, Entrada, Boton,
+  ContenedorPagina, EncabezadoPagina, Tarjeta, Etiqueta, Entrada, Boton, BarraAcciones,
   CirculoIniciales, ModalConfirmacion,
 } from './ui';
 
@@ -43,7 +43,7 @@ export default function Registro() {
       const respuesta = await apiFetch('/api/enfermeras');
       const datos = await respuesta.json();
       if (!respuesta.ok) {
-        setErrorLista(datos.mensaje || 'No se pudo cargar la lista');
+        setErrorLista(datos.mensaje || 'No se pudo cargar la lista del personal');
         return;
       }
       setEnfermeras(datos);
@@ -63,7 +63,7 @@ export default function Registro() {
       const respuesta = await apiFetch(`/api/enfermeras/${aEliminar.id}`, { method: 'DELETE' });
       const datos = await respuesta.json();
       if (!respuesta.ok) {
-        setErrorLista(datos.mensaje || 'No se pudo eliminar');
+        setErrorLista(datos.mensaje || 'No se pudo eliminar la cuenta');
         return;
       }
       setErrorLista('');
@@ -83,13 +83,13 @@ export default function Registro() {
     e.preventDefault();
     // Validación de campos vacíos
     if (!nombre || !usuario || !correo || !contrasenia) {
-      setMensajeError('Todos los campos son obligatorios');
+      setMensajeError('Faltan campos por capturar: los cuatro son obligatorios');
       setMensajeExito('');
       return;
     }
 
     if (!correoValido) {
-      setMensajeError('Escribe un correo válido (ej. nombre@gmail.com)');
+      setMensajeError('El correo no tiene un formato válido (ej. nombre@gmail.com)');
       setMensajeExito('');
       return;
     }
@@ -110,12 +110,12 @@ export default function Registro() {
 
       if (!respuesta.ok) {
         // El backend manda 400 si el usuario/correo ya existen o faltan datos
-        setMensajeError(datos.mensaje || 'No se pudo registrar');
+        setMensajeError(datos.mensaje || 'No se pudo crear la cuenta');
         return;
       }
 
       // Enfermera creada: avisamos, refrescamos la lista y regresamos al Dashboard
-      setMensajeExito('Enfermera creada correctamente. Redirigiendo...');
+      setMensajeExito('Enfermera creada. Volviendo al inicio…');
       cargarEnfermeras();
       setTimeout(() => navigate('/dashboard'), 1500);
     } catch (error) {
@@ -129,7 +129,7 @@ export default function Registro() {
     <Layout>
       <ContenedorPagina ancho="md">
         <EncabezadoPagina
-          titulo="Crear Nueva Enfermera"
+          titulo="Crear enfermera"
           contexto="Solo administradores pueden dar de alta cuentas del personal de enfermería."
         />
 
@@ -167,8 +167,8 @@ export default function Registro() {
                   onChange={(e) => setCorreo(e.target.value)}
                 />
                 {!correoValido && (
-                  <span className="mt-1 block text-xs font-medium text-red-600">
-                    Formato de correo no válido
+                  <span className="mt-1 block text-sm text-urgente-600">
+                    El correo no tiene un formato válido
                   </span>
                 )}
               </label>
@@ -184,51 +184,51 @@ export default function Registro() {
             </div>
 
             {mensajeError && (
-              <p className="mt-4 text-sm font-medium text-red-600">{mensajeError}</p>
+              <p className="mt-4 text-sm font-medium text-urgente-600">{mensajeError}</p>
             )}
             {mensajeExito && (
-              <p className="mt-4 text-sm font-medium text-salud-700">{mensajeExito}</p>
+              <p className="mt-4 text-sm font-medium text-eucalipto-700">{mensajeExito}</p>
             )}
 
-            <div className="mt-6 flex justify-end border-t border-marino-100 pt-5">
+            <BarraAcciones>
               <Boton type="submit" disabled={cargando}>
-                <UserRoundPlus size={16} strokeWidth={2.25} />
+                <UserRoundPlus size={16} strokeWidth={2} />
                 {cargando ? 'Creando…' : 'Crear enfermera'}
               </Boton>
-            </div>
+            </BarraAcciones>
           </form>
         </Tarjeta>
 
         {/* Patrón formulario + lista: el personal ya registrado */}
         <Tarjeta className="mt-6">
-          <header className="border-b border-marino-100 px-5 py-4">
-            <h2 className="text-[15px] font-semibold tracking-tight text-marino-800">
+          <header className="border-b border-tinta-100 px-5 py-4">
+            <h2 className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
               Enfermeras registradas
             </h2>
           </header>
 
           {errorLista && (
-            <p className="border-b border-marino-100 px-5 py-3 text-sm font-medium text-red-600">
+            <p className="border-b border-tinta-100 px-5 py-3 text-sm font-medium text-urgente-600">
               {errorLista}
             </p>
           )}
 
           {enfermeras.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-marino-500">Sin personal registrado todavía.</p>
+            <p className="px-5 py-6 text-sm text-tinta-500">Sin personal registrado todavía.</p>
           ) : (
-            <ul className="divide-y divide-marino-50">
+            <ul className="divide-y divide-tinta-100">
               {enfermeras.map((enf) => (
                 <li key={enf.id} className="flex items-center gap-4 px-5 py-3">
                   <CirculoIniciales nombre={enf.nombre} tamano="sm" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-marino-900">{enf.nombre}</p>
-                    <p className="truncate text-sm text-marino-500">{enf.usuario}</p>
+                    <p className="truncate text-sm font-medium text-tinta-900">{enf.nombre}</p>
+                    <p className="truncate text-sm text-tinta-500">{enf.usuario}</p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] ${
                       enf.rol === 'admin'
-                        ? 'bg-marino-700 text-white'
-                        : 'bg-marino-100 text-marino-600'
+                        ? 'bg-tinta-800 text-hoja'
+                        : 'bg-tinta-100 text-tinta-700'
                     }`}
                   >
                     {enf.rol === 'admin' ? 'Administrador' : 'Enfermera'}
@@ -242,7 +242,7 @@ export default function Registro() {
                         ? 'No puedes eliminar tu propia cuenta'
                         : `Eliminar a ${enf.nombre}`
                     }
-                    className="shrink-0 rounded-lg p-2 text-marino-300 transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-marino-300"
+                    className="shrink-0 rounded-control p-2 text-tinta-400 transition-colors duration-150 hover:bg-urgente-50 hover:text-urgente-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-tinta-400"
                   >
                     <Trash2 size={16} strokeWidth={2} />
                   </button>
@@ -255,8 +255,8 @@ export default function Registro() {
         {/* Confirmación antes de eliminar */}
         <ModalConfirmacion
           abierto={Boolean(aEliminar)}
-          titulo={`¿Eliminar a ${aEliminar?.nombre} del personal de enfermería?`}
-          descripcion="Su cuenta dejará de tener acceso al sistema y ya no aparecerá en esta lista. Esta acción no se puede deshacer desde la aplicación."
+          titulo={`¿Eliminar a ${aEliminar?.nombre} del personal?`}
+          descripcion="Su cuenta dejará de tener acceso al sistema y ya no aparecerá en esta lista. Las consultas que registró se conservan."
           cargando={eliminando}
           onConfirmar={confirmarEliminar}
           onCancelar={() => setAEliminar(null)}

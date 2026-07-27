@@ -1,48 +1,71 @@
 /* src/index.css */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
-/* Tailwind v4 (la paleta se define abajo en @theme; en v4 esto sustituye
-   al tailwind.config.js) + plugin de formularios */
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 
 /* ============================================================
-   PALETA PROPIA DEL SISTEMA
-   - marino: azul marino apagado -> navegación / autoridad
-   - salud:  teal/verde          -> acciones de salud (botones primarios)
-   - los rojos/ámbar de Tailwind quedan RESERVADOS para alertas
-     (stock bajo, alergias, consultas en curso); no usarlos en botones
-     normales.
+   PALETA DEL SISTEMA
+   tinta      -> texto, navegación, bordes, superficies neutras
+   eucalipto  -> acción (botones primarios, focus, selección)
+   aviso      -> stock bajo, por vencer, consulta en curso
+   urgente    -> alergias, vencido, acciones destructivas
+   Los rojos/ámbar NUNCA se usan en controles normales.
    ============================================================ */
 @theme {
-  --font-sans: 'Poppins', Arial, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-titulo: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  --font-dato: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --color-marino-50: #f0f4f8;
-  --color-marino-100: #d9e2ec;
-  --color-marino-200: #bcccdc;
-  --color-marino-300: #9fb3c8;
-  --color-marino-400: #829ab1;
-  --color-marino-500: #627d98;
-  --color-marino-600: #486581;
-  --color-marino-700: #334e68;
-  --color-marino-800: #243b53;
-  --color-marino-900: #102a43;
+  --color-tinta-50:  #F7F7F4;
+  --color-tinta-100: #EBEBE6;
+  --color-tinta-200: #D6D7D0;
+  --color-tinta-300: #B4B6AD;
+  --color-tinta-400: #8C8F86;
+  --color-tinta-500: #6C6F67;
+  --color-tinta-600: #545750;
+  --color-tinta-700: #3E413B;
+  --color-tinta-800: #2B2E29;
+  --color-tinta-900: #1A1C18;
 
-  --color-salud-50: #f0fdfa;
-  --color-salud-100: #ccfbf1;
-  --color-salud-200: #99f6e4;
-  --color-salud-300: #5eead4;
-  --color-salud-400: #2dd4bf;
-  --color-salud-500: #14b8a6;
-  --color-salud-600: #0d9488;
-  --color-salud-700: #0f766e;
-  --color-salud-800: #115e59;
-  --color-salud-900: #134e4a;
+  --color-eucalipto-50:  #EFF3EE;
+  --color-eucalipto-100: #DAE4D8;
+  --color-eucalipto-200: #B6C9B3;
+  --color-eucalipto-300: #8EAC8A;
+  --color-eucalipto-400: #6C9067;
+  --color-eucalipto-500: #53774E;
+  --color-eucalipto-600: #41613E;
+  --color-eucalipto-700: #354E33;
+  --color-eucalipto-800: #2A3E29;
+  --color-eucalipto-900: #22321F;
+
+  --color-aviso-50:  #FBF3E2;
+  --color-aviso-200: #E8CE93;
+  --color-aviso-600: #A8741A;
+  --color-aviso-800: #6E4A0D;
+
+  --color-urgente-50:  #F9EAE7;
+  --color-urgente-200: #E9BCB3;
+  --color-urgente-600: #A63A2A;
+  --color-urgente-800: #71251A;
+
+  --color-papel: #F7F7F4;   /* fondo de la app */
+  --color-hoja:  #FFFFFF;   /* fondo de tarjetas y tablas */
+
+  --radius-control: 5px;    /* inputs, botones, chips cuadrados */
+  --radius-panel:   9px;    /* tarjetas, modales, dropdowns */
 }
 
 body {
-  /* superficie sólida del sistema (tono marino-50) */
-  background-color: #f0f4f8;
-  color: #334155;
+  background-color: var(--color-papel);
+  color: var(--color-tinta-800);
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Los identificadores y cantidades se ven como identificadores */
+.dato {
+  font-family: var(--font-dato);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }

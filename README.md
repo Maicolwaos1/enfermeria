@@ -17,7 +17,10 @@ marca con un punto rojo a quien tiene **alergias o enfermedades crónicas
 registradas**, que es el dato que evita un accidente y normalmente está enterrado
 en el expediente.
 
+<!-- Captura pendiente: guarda el tablero de turno como docs/tablero-de-turno.png
+     y quita este comentario para que se muestre.
 ![Tablero de turno: quién está en la enfermería ahora](docs/tablero-de-turno.png)
+-->
 
 Lo que resuelve, en el orden en que ocurre un día normal:
 

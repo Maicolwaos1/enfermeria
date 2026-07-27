@@ -2,22 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { PillBottle, TriangleAlert, Plus, X } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
-import { TarjetaMetrica, Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina, ComboSimple } from './ui';
+import {
+  TarjetaMetrica, Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina, ComboSimple,
+  Insignia, Alerta, EstadoVacio, Esqueleto, Tabla, Fila, Celda,
+} from './ui';
 import { MEDICAMENTOS_COMUNES, UNIDADES_COMUNES } from './catalogos';
 
-// Estado del stock por fila. Stock bajo es "aviso", no "urgente":
-// el rojo se reserva para alergias y vencidos.
-function BadgeEstado({ enStockBajo }) {
-  const base =
-    'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em]';
-  return enStockBajo ? (
-    <span className={`${base} bg-aviso-50 text-aviso-800`}>
-      <TriangleAlert size={12} strokeWidth={2.5} /> Stock bajo
-    </span>
-  ) : (
-    <span className={`${base} bg-tinta-100 text-tinta-700`}>Stock ok</span>
-  );
-}
+// Encabezados de la tabla del inventario
+const COLUMNAS = [
+  { texto: 'Medicamento' },
+  { texto: 'Cantidad', numerica: true },
+  { texto: 'Unidad' },
+  { texto: 'Estado' },
+  { texto: '' },
+];
 
 export default function Inventario() {
   const [medicamentos, setMedicamentos] = useState([]);
@@ -137,9 +135,6 @@ export default function Inventario() {
     }
   };
 
-  const claseEncabezadoTabla =
-    'px-5 py-3 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500';
-
   return (
     <Layout>
       <EncabezadoPagina
@@ -235,76 +230,81 @@ export default function Inventario() {
         )}
 
         {mensajeError && (
-          <p className="border-b border-tinta-100 px-5 py-3 text-sm font-medium text-urgente-600">
-            {mensajeError}
-          </p>
+          <div className="border-b border-tinta-100 p-4">
+            <Alerta tono="urgente" Icono={TriangleAlert}>
+              {mensajeError}
+            </Alerta>
+          </div>
         )}
 
         {cargando ? (
-          <p className="px-5 py-6 text-sm text-tinta-500">Cargando inventario…</p>
+          <Esqueleto filas={4} />
         ) : medicamentos.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-tinta-500">Aún no hay medicamentos registrados.</p>
+          <EstadoVacio
+            Icono={PillBottle}
+            titulo="El inventario está vacío"
+            descripcion="Agrega el primer medicamento para llevar el control de existencias y que el sistema avise cuando queden pocos."
+            accion={
+              <Boton onClick={() => setMostrarFormulario(true)}>
+                <Plus size={16} strokeWidth={2} />
+                Agregar medicamento
+              </Boton>
+            }
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-tinta-100">
-                  <th className={claseEncabezadoTabla}>Medicamento</th>
-                  <th className={`${claseEncabezadoTabla} text-right`}>Cantidad</th>
-                  <th className={claseEncabezadoTabla}>Unidad</th>
-                  <th className={claseEncabezadoTabla}>Estado</th>
-                  <th className={claseEncabezadoTabla}></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-tinta-100 text-sm text-tinta-800">
-                {medicamentos.map((m) => (
-                  <tr key={m.id} className="transition-colors duration-150 hover:bg-tinta-50">
-                    <td className="px-5 py-3.5 font-medium">{m.nombre}</td>
-                    <td className="px-5 py-3.5 text-right">
-                      {editandoId === m.id ? (
-                        <Entrada
-                          type="text"
-                          inputMode="numeric"
-                          autoFocus
-                          className="dato w-24 text-right"
-                          value={cantidadEditada}
-                          onChange={(e) => setCantidadEditada(e.target.value.replace(/\D/g, ''))}
-                          onKeyDown={(e) => e.key === 'Enter' && guardarCantidad()}
-                        />
-                      ) : (
-                        <span className="dato">{m.cantidad}</span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 text-tinta-500">{m.unidad}</td>
-                    <td className="px-5 py-3.5">
-                      <BadgeEstado enStockBajo={m.cantidad < m.cantidad_minima} />
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                      {editandoId === m.id ? (
-                        <>
-                          <Boton tamano="sm" onClick={guardarCantidad} disabled={guardandoEdicion}>
-                            {guardandoEdicion ? '…' : 'Guardar'}
-                          </Boton>
-                          <Boton
-                            tamano="sm"
-                            variante="suave"
-                            className="ml-2"
-                            onClick={() => setEditandoId(null)}
-                          >
-                            Cancelar
-                          </Boton>
-                        </>
-                      ) : (
-                        <Boton tamano="sm" variante="contorno" onClick={() => abrirEdicion(m)}>
-                          Reabastecer
-                        </Boton>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Tabla encabezados={COLUMNAS}>
+            {medicamentos.map((m) => (
+              <Fila key={m.id}>
+                <Celda className="font-medium">{m.nombre}</Celda>
+                <Celda numerica>
+                  {editandoId === m.id ? (
+                    <Entrada
+                      type="text"
+                      inputMode="numeric"
+                      autoFocus
+                      className="dato w-24 text-right"
+                      value={cantidadEditada}
+                      onChange={(e) => setCantidadEditada(e.target.value.replace(/\D/g, ''))}
+                      onKeyDown={(e) => e.key === 'Enter' && guardarCantidad()}
+                    />
+                  ) : (
+                    m.cantidad
+                  )}
+                </Celda>
+                <Celda className="text-tinta-500">{m.unidad}</Celda>
+                <Celda>
+                  {m.cantidad < m.cantidad_minima ? (
+                    <Insignia tono="aviso">
+                      <TriangleAlert size={12} strokeWidth={2.5} /> Stock bajo
+                    </Insignia>
+                  ) : (
+                    <Insignia>Stock ok</Insignia>
+                  )}
+                </Celda>
+                <Celda className="whitespace-nowrap text-right">
+                  {editandoId === m.id ? (
+                    <>
+                      <Boton tamano="sm" onClick={guardarCantidad} disabled={guardandoEdicion}>
+                        {guardandoEdicion ? '…' : 'Guardar'}
+                      </Boton>
+                      <Boton
+                        tamano="sm"
+                        variante="suave"
+                        className="ml-2"
+                        onClick={() => setEditandoId(null)}
+                      >
+                        Cancelar
+                      </Boton>
+                    </>
+                  ) : (
+                    <Boton tamano="sm" variante="contorno" onClick={() => abrirEdicion(m)}>
+                      Reabastecer
+                    </Boton>
+                  )}
+                </Celda>
+              </Fila>
+            ))}
+          </Tabla>
         )}
       </Tarjeta>
     </Layout>

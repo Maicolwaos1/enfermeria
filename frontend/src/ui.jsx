@@ -303,6 +303,49 @@ export function BarraAcciones({ className = '', children }) {
   );
 }
 
+// ---------- Insignia (estados en una palabra) ----------
+// El único badge del sistema. Reemplaza los pills de color inline.
+const TONOS = {
+  neutro: 'bg-tinta-100 text-tinta-800',
+  activo: 'bg-eucalipto-50 text-eucalipto-800',
+  aviso: 'bg-aviso-50 text-aviso-800',
+  urgente: 'bg-urgente-50 text-urgente-800',
+};
+
+export function Insignia({ tono = 'neutro', className = '', children }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] ${TONOS[tono] || TONOS.neutro} ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+// ---------- Alerta (banner de página) ----------
+// Para errores del servidor y avisos que afectan a toda la pantalla.
+const BORDES_ALERTA = {
+  neutro: 'border-tinta-200',
+  activo: 'border-eucalipto-200',
+  aviso: 'border-aviso-200',
+  urgente: 'border-urgente-200',
+};
+
+export function Alerta({ tono = 'urgente', titulo, Icono, className = '', children }) {
+  return (
+    <div
+      className={`flex items-start gap-3 rounded-panel border px-4 py-3 ${TONOS[tono] || TONOS.neutro} ${BORDES_ALERTA[tono] || BORDES_ALERTA.neutro} ${className}`}
+      role={tono === 'urgente' ? 'alert' : undefined}
+    >
+      {Icono && <Icono size={18} strokeWidth={2} className="mt-0.5 shrink-0" />}
+      <div className="min-w-0 flex-1 text-sm">
+        {titulo && <p className="font-medium">{titulo}</p>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // ---------- 6. Tarjetas ----------
 export function Tarjeta({ className = '', children }) {
   return (
@@ -330,6 +373,79 @@ export function TarjetaMetrica({ Icono, etiqueta, valor, esAlerta = false }) {
         <p className="truncate text-sm text-tinta-500">{etiqueta}</p>
       </div>
     </Tarjeta>
+  );
+}
+
+// ---------- Estado vacío ----------
+// Un vacío es una invitación a actuar, no un "sin datos": siempre dice
+// qué falta y, cuando aplica, ofrece el botón para resolverlo.
+export function EstadoVacio({ Icono, titulo, descripcion, accion }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-10 text-center">
+      {Icono && (
+        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-tinta-100 text-tinta-500">
+          <Icono size={22} strokeWidth={2} />
+        </span>
+      )}
+      <p className="font-titulo text-base font-semibold tracking-tight text-tinta-900">{titulo}</p>
+      {descripcion && <p className="mt-1 max-w-sm text-sm text-tinta-500">{descripcion}</p>}
+      {accion && <div className="mt-4">{accion}</div>}
+    </div>
+  );
+}
+
+// ---------- Esqueleto de carga ----------
+// Mismas alturas que la fila real para que el layout no salte al cargar.
+export function Esqueleto({ filas = 3 }) {
+  return (
+    <div className="divide-y divide-tinta-100" aria-hidden="true">
+      {Array.from({ length: filas }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 px-5 py-3.5">
+          <div className="h-5 flex-1 rounded-control bg-tinta-100 motion-safe:animate-pulse" />
+          <div className="h-5 w-16 rounded-control bg-tinta-100 motion-safe:animate-pulse" />
+          <div className="h-5 w-24 rounded-control bg-tinta-100 motion-safe:animate-pulse" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------- Tabla ----------
+// encabezados: [{ texto, numerica }]. Las celdas numéricas van con .dato
+// y alineadas a la derecha para poder compararlas de un vistazo.
+export function Tabla({ encabezados = [], children }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-tinta-100">
+            {encabezados.map((h, i) => (
+              <th
+                key={h.texto || i}
+                className={`px-5 py-3 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500 ${
+                  h.numerica ? 'text-right' : ''
+                }`}
+              >
+                {h.texto}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-tinta-100 text-sm text-tinta-800">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Fila({ className = '', children }) {
+  return (
+    <tr className={`transition-colors duration-150 hover:bg-tinta-50 ${className}`}>{children}</tr>
+  );
+}
+
+export function Celda({ numerica = false, className = '', children }) {
+  return (
+    <td className={`px-5 py-3.5 ${numerica ? 'dato text-right' : ''} ${className}`}>{children}</td>
   );
 }
 

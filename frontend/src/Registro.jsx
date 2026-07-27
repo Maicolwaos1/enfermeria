@@ -5,7 +5,7 @@ import { apiFetch } from './api';
 import Layout from './Layout';
 import {
   ContenedorPagina, EncabezadoPagina, Tarjeta, Etiqueta, Entrada, Boton, BarraAcciones,
-  CirculoIniciales, ModalConfirmacion,
+  CirculoIniciales, ModalConfirmacion, Insignia, Alerta, EstadoVacio,
 } from './ui';
 
 // El id de la enfermera con sesión viene dentro del token JWT (payload)
@@ -208,13 +208,17 @@ export default function Registro() {
           </header>
 
           {errorLista && (
-            <p className="border-b border-tinta-100 px-5 py-3 text-sm font-medium text-urgente-600">
-              {errorLista}
-            </p>
+            <div className="border-b border-tinta-100 p-4">
+              <Alerta tono="urgente">{errorLista}</Alerta>
+            </div>
           )}
 
           {enfermeras.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-tinta-500">Sin personal registrado todavía.</p>
+            <EstadoVacio
+              Icono={UserRoundPlus}
+              titulo="Sin personal registrado"
+              descripcion="Las cuentas que crees con el formulario de arriba aparecerán en esta lista."
+            />
           ) : (
             <ul className="divide-y divide-tinta-100">
               {enfermeras.map((enf) => (
@@ -224,15 +228,9 @@ export default function Registro() {
                     <p className="truncate text-sm font-medium text-tinta-900">{enf.nombre}</p>
                     <p className="truncate text-sm text-tinta-500">{enf.usuario}</p>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] ${
-                      enf.rol === 'admin'
-                        ? 'bg-tinta-800 text-hoja'
-                        : 'bg-tinta-100 text-tinta-700'
-                    }`}
-                  >
+                  <Insignia tono={enf.rol === 'admin' ? 'activo' : 'neutro'} className="shrink-0">
                     {enf.rol === 'admin' ? 'Administrador' : 'Enfermera'}
-                  </span>
+                  </Insignia>
                   <button
                     type="button"
                     onClick={() => setAEliminar(enf)}

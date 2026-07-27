@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
-import { TarjetaMetrica, Tarjeta, Boton, EntradaConPrefijo } from './ui';
+import { TarjetaMetrica, Tarjeta, Boton, EntradaConPrefijo, Alerta, EstadoVacio } from './ui';
 
 // "14/07/2026 09:35" a partir del datetime que guarda MySQL
 function formatearFechaHora(valor) {
@@ -110,29 +110,32 @@ export default function Dashboard() {
       )}
 
       {mensajeError && (
-        <div className="mb-6 rounded-panel border border-urgente-200 bg-urgente-50 px-4 py-3 text-sm text-urgente-800">
+        <Alerta tono="urgente" Icono={TriangleAlert} className="mb-6">
           {mensajeError}
-        </div>
+        </Alerta>
       )}
 
       {/* Aviso de stock bajo: aviso, no urgente (el rojo es para alergias) */}
       {resumen && resumen.stock_bajo > 0 && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-panel border border-aviso-200 bg-aviso-50 px-5 py-4">
-          <TriangleAlert size={20} strokeWidth={2} className="shrink-0 text-aviso-600" />
-          <p className="text-sm text-aviso-800">
-            <span className="font-medium">
-              {resumen.stock_bajo} medicamento{resumen.stock_bajo !== 1 && 's'} con stock bajo:
-            </span>{' '}
-            {resumen.medicamentos_bajos.map((m) => m.nombre).join(', ')}
-            {resumen.stock_bajo > resumen.medicamentos_bajos.length && '…'}
-          </p>
-          <Link
-            to="/inventario"
-            className="ml-auto flex items-center gap-1 text-sm font-medium text-aviso-800 underline-offset-2 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
-          >
-            Ir al inventario <ArrowRight size={15} strokeWidth={2} />
-          </Link>
-        </div>
+        <Alerta
+          tono="aviso"
+          Icono={TriangleAlert}
+          className="mb-6"
+          titulo={`${resumen.stock_bajo} medicamento${resumen.stock_bajo !== 1 ? 's' : ''} con stock bajo`}
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>
+              {resumen.medicamentos_bajos.map((m) => m.nombre).join(', ')}
+              {resumen.stock_bajo > resumen.medicamentos_bajos.length && '…'}
+            </span>
+            <Link
+              to="/inventario"
+              className="ml-auto flex items-center gap-1 font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
+            >
+              Ir al inventario <ArrowRight size={15} strokeWidth={2} />
+            </Link>
+          </div>
+        </Alerta>
       )}
 
       {/* Métricas */}
@@ -170,7 +173,11 @@ export default function Dashboard() {
         </header>
 
         {!resumen || resumen.ultimas_consultas.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-tinta-500">Aún no hay consultas registradas.</p>
+          <EstadoVacio
+            Icono={ClipboardList}
+            titulo="Todavía no hay movimiento"
+            descripcion="Las consultas que se registren hoy aparecerán aquí, de la más reciente a la más antigua."
+          />
         ) : (
           <ul className="divide-y divide-tinta-100">
             {resumen.ultimas_consultas.map((c) => (

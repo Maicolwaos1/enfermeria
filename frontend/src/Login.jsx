@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Stethoscope } from 'lucide-react';
 import { API_URL } from './api';
-import { ContenedorPagina, Tarjeta, Etiqueta, Entrada, Boton, BarraAcciones } from './ui';
+import { ContenedorPagina, Tarjeta, Etiqueta, Entrada, Boton, BarraAcciones, Alerta } from './ui';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -79,9 +79,9 @@ export default function Login() {
         <Tarjeta className="p-6">
           <form onSubmit={handleAcceder}>
             {mensajeAviso && (
-              <p className="mb-4 rounded-control border border-aviso-200 bg-aviso-50 px-3 py-2.5 text-center text-sm text-aviso-800">
+              <Alerta tono="aviso" className="mb-4">
                 {mensajeAviso}
-              </p>
+              </Alerta>
             )}
 
             <label className="block">

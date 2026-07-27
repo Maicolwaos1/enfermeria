@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill, Trash2 } from 'lucide-react';
+import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill, Trash2, ClipboardList } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
   Tarjeta, Etiqueta, Entrada, Area, Selector, Boton, CirculoIniciales,
-  ModalConfirmacion, ComboMultiple,
+  ModalConfirmacion, ComboMultiple, Insignia, Alerta, EstadoVacio, Esqueleto,
 } from './ui';
 import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES } from './catalogos';
 
@@ -302,7 +302,9 @@ export default function Expediente() {
   if (cargando) {
     return (
       <Layout>
-        <p className="text-sm text-tinta-500">Cargando expediente…</p>
+        <Tarjeta className="max-w-3xl">
+          <Esqueleto filas={5} />
+        </Tarjeta>
       </Layout>
     );
   }
@@ -310,8 +312,10 @@ export default function Expediente() {
   if (mensajeError && !paciente) {
     return (
       <Layout>
-        <div className="max-w-md rounded-panel border border-urgente-200 bg-urgente-50 p-5">
-          <p className="text-sm text-urgente-800">{mensajeError}</p>
+        <div className="max-w-md">
+          <Alerta tono="urgente" Icono={TriangleAlert} titulo="No se pudo abrir el expediente">
+            {mensajeError}
+          </Alerta>
           <Boton className="mt-4" onClick={() => navigate('/buscar')}>
             Volver a buscar
           </Boton>
@@ -479,10 +483,9 @@ export default function Expediente() {
         <div className="space-y-6 xl:col-span-2">
           {/* Aviso de stock tras recetar (agotado / insuficiente) */}
           {avisoStock && (
-            <div className="flex items-start gap-2 rounded-panel border border-aviso-200 bg-aviso-50 px-4 py-3">
-              <TriangleAlert size={17} strokeWidth={2} className="mt-0.5 shrink-0 text-aviso-600" />
-              <p className="text-sm text-aviso-800">{avisoStock}</p>
-            </div>
+            <Alerta tono="aviso" Icono={TriangleAlert}>
+              {avisoStock}
+            </Alerta>
           )}
 
           {/* Consulta (Sprint 5): iniciar o atender/cerrar la que está en curso */}
@@ -492,10 +495,13 @@ export default function Expediente() {
                 Consulta
               </h2>
               {consultaAbierta && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-aviso-50 px-3 py-1 font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-aviso-800">
+                <Insignia tono="aviso">
                   <Clock size={13} strokeWidth={2.5} />
-                  En curso desde <span className="dato normal-case">{formatearFechaHora(consultaAbierta.hora_entrada)}</span>
-                </span>
+                  En curso desde{' '}
+                  <span className="dato normal-case">
+                    {formatearFechaHora(consultaAbierta.hora_entrada)}
+                  </span>
+                </Insignia>
               )}
             </div>
 
@@ -553,10 +559,17 @@ export default function Expediente() {
                 </div>
               </div>
             ) : (
-              <Boton onClick={iniciarConsulta} disabled={iniciando}>
-                <Plus size={16} strokeWidth={2} />
-                {iniciando ? 'Iniciando…' : 'Iniciar consulta'}
-              </Boton>
+              <EstadoVacio
+                Icono={Stethoscope}
+                titulo="Sin consulta en curso"
+                descripcion={`Cuando ${paciente.nombre.split(' ')[0]} llegue a la enfermería, registra su entrada para empezar a atenderlo.`}
+                accion={
+                  <Boton onClick={iniciarConsulta} disabled={iniciando}>
+                    <Plus size={16} strokeWidth={2} />
+                    {iniciando ? 'Iniciando…' : 'Iniciar consulta'}
+                  </Boton>
+                }
+              />
             )}
             {errorConsulta && (
               <p className="mt-3 text-sm font-medium text-urgente-600">{errorConsulta}</p>
@@ -570,7 +583,11 @@ export default function Expediente() {
             </h2>
 
             {consultas.length === 0 ? (
-              <p className="text-sm text-tinta-500">Aún no hay consultas registradas.</p>
+              <EstadoVacio
+                Icono={ClipboardList}
+                titulo="Sin consultas registradas"
+                descripcion="Aquí aparecerá cada visita a la enfermería con su diagnóstico y lo que se administró."
+              />
             ) : (
               <ol className="relative ml-4 border-l border-tinta-200">
                 {consultas.map((c) => {
@@ -604,10 +621,10 @@ export default function Expediente() {
 
                       {/* Medicamento como badge */}
                       {c.medicamento_recetado && (
-                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-eucalipto-50 px-2.5 py-0.5 text-sm text-eucalipto-800">
+                        <Insignia tono="activo" className="mt-1.5">
                           <Pill size={11} strokeWidth={2.5} />
                           {c.medicamento_recetado}
-                        </span>
+                        </Insignia>
                       )}
 
                       {c.notas && <p className="mt-1 text-sm text-tinta-500">{c.notas}</p>}

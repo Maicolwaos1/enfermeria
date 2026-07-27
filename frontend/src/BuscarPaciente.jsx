@@ -5,6 +5,7 @@ import { apiFetch } from './api';
 import Layout from './Layout';
 import {
   ContenedorPagina, EncabezadoPagina, Tarjeta, EntradaConPrefijo, Boton, CirculoIniciales,
+  Alerta, Esqueleto,
 } from './ui';
 
 // Últimos pacientes consultados en esta sesión (se guardan al encontrarlos)
@@ -98,15 +99,24 @@ export default function BuscarPaciente() {
             </Boton>
           </form>
 
-          {/* No encontrado: mensaje + acción secundaria para registrarlo */}
-          {mensajeError && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-control border border-tinta-200 bg-tinta-50 px-4 py-3">
-              <p className="text-sm text-tinta-700">{mensajeError}</p>
-              <Boton variante="contorno" onClick={() => navigate('/pacientes/nuevo')}>
-                <UserPlus size={15} strokeWidth={2} />
-                Dar de alta
-              </Boton>
+          {/* Mientras busca: barra del alto de la fila del resultado */}
+          {cargando && (
+            <div className="mt-4">
+              <Esqueleto filas={1} />
             </div>
+          )}
+
+          {/* No encontrado: mensaje + acción secundaria para registrarlo */}
+          {mensajeError && !cargando && (
+            <Alerta tono="neutro" className="mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>{mensajeError}</span>
+                <Boton variante="contorno" onClick={() => navigate('/pacientes/nuevo')}>
+                  <UserPlus size={15} strokeWidth={2} />
+                  Dar de alta
+                </Boton>
+              </div>
+            </Alerta>
           )}
 
           {/* Resultado de la búsqueda */}

@@ -509,12 +509,97 @@ un enlace en la Navbar. La pantalla muestra la tabla (nombre, cantidad, unidad),
 el botón **"+ Agregar medicamento"** con su formulario, y cada fila tiene
 **"Editar"** para actualizar la cantidad sin salir de la tabla.
 
-## 10. Próximos Pasos (Sprint 7)
+## 10. Sprint 7 — Descuento automático de inventario ✅
 
-Descuento automático de inventario: al cerrar una consulta con
-`medicamento_recetado`, restar la cantidad usada del stock del medicamento.
-La `cantidad_minima` guardada desde este sprint alimentará las alertas de
-stock bajo del Sprint 8.
+Al cerrar una consulta se puede elegir un medicamento **del inventario** (ya no
+texto libre) y una cantidad. El backend descuenta esa cantidad del stock de
+forma atómica y con tope en 0, y avisa si el medicamento quedó agotado o si no
+alcanzaba.
+
+### `PATCH /api/consultas/:id/cerrar` *(actualizado)*
+**Body (JSON):**
+```json
+{
+  "diagnostico": "Cefalea leve",
+  "notas": "Se recomienda hidratación",
+  "id_medicamento": 3,
+  "cantidad_recetada": 2
+}
+```
+`id_medicamento` y `cantidad_recetada` son opcionales. La respuesta incluye
+`aviso` cuando el stock quedó en 0 o no alcanzaba. En el historial se guarda
+`"Nombre (×N)"`.
+
+## 11. Sprint 8 — Alertas de stock bajo y pruebas finales ✅
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| 1 | Endpoint `GET /api/medicamentos/alertas` | ✅ Hecho |
+| 2 | Revisar todos los endpoints | ✅ Hecho (`npm run revisar-api`) |
+| 3 | Validación de datos en el servidor | ✅ Hecho (`backend/validaciones.js`) |
+| 4 | Validación visual: campo en rojo con el mensaje del servidor | ✅ Hecho |
+| 5 | Sección de alertas de stock en el Inicio | ✅ Hecho |
+| 6 | Aviso de stock bajo en la navegación | ✅ Hecho (insignia en el sidebar) |
+| 7 | Diseño responsivo en computadora y tablet | ✅ Hecho |
+| 8 | Prueba completa del flujo | ✅ Hecho (35 revisiones automáticas) |
+
+### `GET /api/medicamentos/alertas` *(Sprint 8, requiere token)*
+Devuelve solo los medicamentos por debajo de su mínimo, ordenados por
+**faltante descendente**: la lista sirve como orden de compra.
+
+```json
+{
+  "total": 2,
+  "medicamentos": [
+    { "id": 3, "nombre": "Paracetamol", "cantidad": 1, "unidad": "Tabletas",
+      "cantidad_minima": 10, "faltante": 9 }
+  ]
+}
+```
+
+### Validación en el servidor
+
+Toda la validación vive en `backend/validaciones.js` y se aplica en las rutas
+de alta de enfermera, alta de paciente, fecha de nacimiento y medicamentos. El
+servidor no confía en el navegador: la API también se puede llamar desde otro
+cliente.
+
+Se revisa: campos obligatorios, **correo real** (rechaza `dada`, `1`, `a@b`),
+matrícula con formato `UP` + 4-10 dígitos, teléfono de 10 dígitos, fechas que
+existan en el calendario y no sean futuras, contraseña de **8 caracteres
+mínimo**, y cantidades como enteros no negativos.
+
+Cuando algo falla, la respuesta `400` incluye **qué campo** lo causó:
+
+```json
+{ "campo": "correo", "mensaje": "El correo no es válido. Debe ser como nombre@dominio.com." }
+```
+
+El frontend usa ese `campo` para pintar de rojo exactamente ese input y mostrar
+el mensaje del servidor sin recargar la página.
+
+### Revisión automática de la API
+
+```bash
+cd backend
+npm run revisar-api      # con el servidor corriendo
+```
+
+Recorre todos los endpoints y el flujo completo (sesión y permisos,
+validaciones, alta de paciente, consulta con receta, descuento de stock,
+alertas y borrado suave). Crea sus propios datos de prueba y los borra al
+terminar. Última corrida: **35 de 35 revisiones correctas**.
+
+> **Nota de diseño:** el sprint pedía las alertas de stock "en rojo", pero el
+> sistema de diseño reserva el rojo (`urgente`) para alergias y datos médicos
+> críticos; el stock bajo usa el ámbar (`aviso`). Así, cuando algo se ve rojo en
+> pantalla, siempre significa riesgo para el paciente. Ver `DESIGN_PLAN.md` §2.
+
+## 12. Próximos pasos
+
+El roadmap de los 9 sprints está cubierto. Lo que sigue sería a criterio del
+equipo: una vista de archivados para restaurar lo eliminado desde la app,
+fecha de caducidad en medicamentos, y reportes por periodo.
 
 > Nota: el Sprint 3 usa el prefijo `/api/` (como `/api/pacientes`). Las rutas viejas
 > (`/registro`, `/login`) siguen sin prefijo. Conviene unificarlas bajo `/api/`

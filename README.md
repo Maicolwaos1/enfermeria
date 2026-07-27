@@ -134,6 +134,7 @@ paso.
 | `npm start` | Levanta la API en el puerto de `.env` |
 | `npm run preparar-bd` | Crea tablas y columnas faltantes (idempotente) |
 | `npm run crear-admin -- <usuario> <contraseña>` | Crea o asciende a un administrador |
+| `npm run revisar-api` | Recorre todos los endpoints y prueba el flujo completo |
 
 **frontend/**
 

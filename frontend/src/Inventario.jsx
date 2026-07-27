@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PillBottle, TriangleAlert, Plus, X } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
-  Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina, ComboSimple,
+  Tarjeta, Boton, Campo, Entrada, EncabezadoPagina, ComboSimple,
   Insignia, Alerta, EstadoVacio, Esqueleto, Tabla, Fila, Celda,
 } from './ui';
 import { MEDICAMENTOS_COMUNES, UNIDADES_COMUNES } from './catalogos';
@@ -49,7 +49,7 @@ export default function Inventario() {
       }
 
       setMedicamentos(datos);
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);
@@ -58,7 +58,6 @@ export default function Inventario() {
 
   useEffect(() => {
     cargarInventario();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const agregarMedicamento = async (e) => {
@@ -96,7 +95,7 @@ export default function Inventario() {
       setCantidadMinima('1');
       setMostrarFormulario(false);
       await cargarInventario();
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setGuardando(false);
@@ -128,7 +127,7 @@ export default function Inventario() {
 
       setEditandoId(null);
       await cargarInventario();
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setGuardandoEdicion(false);
@@ -186,17 +185,16 @@ export default function Inventario() {
         {mostrarFormulario && (
           <form onSubmit={agregarMedicamento} className="border-b border-tinta-100 bg-tinta-50 px-5 py-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="block sm:col-span-3">
-                <Etiqueta>Nombre *</Etiqueta>
-                <ComboSimple
+              <Campo etiqueta="Nombre *" className="sm:col-span-3">
+                {(id) => <ComboSimple
+                  id={id}
                   opciones={MEDICAMENTOS_COMUNES}
                   value={nombre}
                   onChange={setNombre}
                   placeholder="Buscar o escribir medicamento…"
-                />
-              </div>
-              <label className="block">
-                <Etiqueta>Cantidad en existencia</Etiqueta>
+                />}
+              </Campo>
+              <Campo etiqueta="Cantidad en existencia">
                 <Entrada
                   type="text"
                   inputMode="numeric"
@@ -205,18 +203,17 @@ export default function Inventario() {
                   value={cantidad}
                   onChange={(e) => setCantidad(e.target.value.replace(/\D/g, ''))}
                 />
-              </label>
-              <div className="block">
-                <Etiqueta>Unidad</Etiqueta>
-                <ComboSimple
+              </Campo>
+              <Campo etiqueta="Unidad">
+                {(id) => <ComboSimple
+                  id={id}
                   opciones={UNIDADES_COMUNES}
                   value={unidad}
                   onChange={setUnidad}
                   placeholder="Buscar o escribir unidad…"
-                />
-              </div>
-              <label className="block">
-                <Etiqueta>Cantidad mínima</Etiqueta>
+                />}
+              </Campo>
+              <Campo etiqueta="Cantidad mínima">
                 <Entrada
                   type="text"
                   inputMode="numeric"
@@ -225,7 +222,7 @@ export default function Inventario() {
                   value={cantidadMinima}
                   onChange={(e) => setCantidadMinima(e.target.value.replace(/\D/g, ''))}
                 />
-              </label>
+              </Campo>
             </div>
             <div className="mt-4 flex justify-end">
               <Boton type="submit" disabled={guardando}>
@@ -261,8 +258,8 @@ export default function Inventario() {
           <Tabla encabezados={COLUMNAS}>
             {medicamentos.map((m) => (
               <Fila key={m.id}>
-                <Celda className="font-medium">{m.nombre}</Celda>
-                <Celda numerica>
+                <Celda etiqueta="Medicamento" className="font-medium">{m.nombre}</Celda>
+                <Celda numerica etiqueta="Cantidad">
                   {editandoId === m.id ? (
                     <Entrada
                       type="text"
@@ -277,8 +274,8 @@ export default function Inventario() {
                     m.cantidad
                   )}
                 </Celda>
-                <Celda className="text-tinta-500">{m.unidad}</Celda>
-                <Celda>
+                <Celda etiqueta="Unidad" className="text-tinta-500">{m.unidad}</Celda>
+                <Celda etiqueta="Estado">
                   {m.cantidad < m.cantidad_minima ? (
                     <Insignia tono="aviso">
                       <TriangleAlert size={12} strokeWidth={2.5} /> Stock bajo

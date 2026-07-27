@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, UserPlus, ArrowRight, Clock } from 'lucide-react';
 import { apiFetch } from './api';
@@ -63,7 +63,7 @@ export default function BuscarPaciente() {
 
       setPaciente(datos);
       setRecientes(guardarReciente(datos));
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);

@@ -18,7 +18,7 @@
    ANCHOS     ContenedorPagina: sm 640px (Login, Buscar) · md 720px
               (formularios de 2 columnas) · full (dashboards).
    ============================================================ */
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
 import { TriangleAlert, X, Plus } from 'lucide-react';
 
 // Anillo de foco visible: obligatorio en todo control interactivo (§4)
@@ -51,10 +51,31 @@ export function EncabezadoPagina({ titulo, contexto }) {
   );
 }
 
-// ---------- 2. Labels ----------
-// (§7 la convertirá en <label htmlFor> real durante la pasada de accesibilidad)
-export function Etiqueta({ children }) {
-  return <span className="mb-1 block text-sm font-normal text-tinta-600">{children}</span>;
+// ---------- 2. Labels y campos ----------
+// Etiqueta es un <label> real. Se asocia con su control por htmlFor, que
+// normalmente pone <Campo>; sin htmlFor sirve para rotular grupos.
+export function Etiqueta({ htmlFor, children }) {
+  return (
+    <label htmlFor={htmlFor} className="mb-1 block text-sm font-normal text-tinta-600">
+      {children}
+    </label>
+  );
+}
+
+// Campo = etiqueta + control asociados. El id lo genera React, así que
+// ninguna pantalla tiene que inventarlo ni puede repetirlo.
+// Acepta el control directo o una función que lo recibe:
+//   <Campo etiqueta="Correo"><Entrada … /></Campo>
+//   <Campo etiqueta="Alergias">{(id) => <ComboMultiple id={id} … />}</Campo>
+export function Campo({ etiqueta, error, className = '', children }) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <Etiqueta htmlFor={id}>{etiqueta}</Etiqueta>
+      {typeof children === 'function' ? children(id) : React.cloneElement(children, { id })}
+      {error && <p className="mt-1 text-sm text-urgente-600">{error}</p>}
+    </div>
+  );
 }
 
 // ---------- 3. Campos ----------
@@ -62,7 +83,7 @@ export function Etiqueta({ children }) {
 // Entrada, Area, Selector, EntradaConPrefijo y los dos comboboxes.
 const CLASE_CAMPO =
   'w-full rounded-control border border-tinta-200 bg-hoja px-3 py-2 text-sm text-tinta-800 ' +
-  'placeholder:text-tinta-400 focus:border-eucalipto-500 focus:ring-1 focus:ring-eucalipto-500';
+  'placeholder:text-tinta-500 focus:border-eucalipto-500 focus:ring-1 focus:ring-eucalipto-500';
 const CLASE_CAMPO_INVALIDO =
   'border-urgente-600 focus:border-urgente-600 focus:ring-urgente-600';
 
@@ -98,7 +119,7 @@ export function EntradaConPrefijo({ prefijo, className = '', ...props }) {
     <div className="flex items-center rounded-control border border-tinta-200 bg-hoja focus-within:border-eucalipto-500 focus-within:ring-1 focus-within:ring-eucalipto-500">
       <span className="dato pl-3 text-sm font-medium text-tinta-500">{prefijo}</span>
       <input
-        className={`dato w-full rounded-control border-0 bg-transparent py-2 pl-1 pr-3 text-sm text-tinta-800 placeholder:font-sans placeholder:text-tinta-400 focus:ring-0 ${className}`}
+        className={`dato w-full rounded-control border-0 bg-transparent py-2 pl-1 pr-3 text-sm text-tinta-800 placeholder:font-sans placeholder:text-tinta-500 focus:ring-0 ${className}`}
         {...props}
       />
     </div>
@@ -129,7 +150,7 @@ const CLASE_OPCION =
 // Selección MÚLTIPLE con chips (alergias, enfermedades crónicas).
 // value / onChange trabajan con un string separado por comas para no
 // cambiar el formato con que se guardan estos campos en la BD.
-export function ComboMultiple({ opciones = [], value = '', onChange, placeholder = 'Buscar o escribir…' }) {
+export function ComboMultiple({ id, opciones = [], value = '', onChange, placeholder = 'Buscar o escribir…' }) {
   const [texto, setTexto] = useState('');
   const [abierto, setAbierto] = useState(false);
   const ref = useCerrarFuera(() => setAbierto(false));
@@ -170,7 +191,8 @@ export function ComboMultiple({ opciones = [], value = '', onChange, placeholder
           </span>
         ))}
         <input
-          className="min-w-[8rem] flex-1 border-0 p-0 text-sm text-tinta-800 placeholder:text-tinta-400 focus:ring-0"
+          id={id}
+          className="min-w-[8rem] flex-1 border-0 p-0 text-sm text-tinta-800 placeholder:text-tinta-500 focus:ring-0"
           placeholder={seleccion.length ? '' : placeholder}
           value={texto}
           onChange={(e) => { setTexto(e.target.value); setAbierto(true); }}
@@ -210,7 +232,7 @@ export function ComboMultiple({ opciones = [], value = '', onChange, placeholder
 
 // Selección SIMPLE (nombre de medicamento, unidad). El input ES el valor:
 // escribir es texto libre y el desplegable sugiere opciones del catálogo.
-export function ComboSimple({ opciones = [], value = '', onChange, placeholder = 'Buscar o escribir…' }) {
+export function ComboSimple({ id, opciones = [], value = '', onChange, placeholder = 'Buscar o escribir…' }) {
   const [abierto, setAbierto] = useState(false);
   const ref = useCerrarFuera(() => setAbierto(false));
 
@@ -219,6 +241,7 @@ export function ComboSimple({ opciones = [], value = '', onChange, placeholder =
   return (
     <div className="relative" ref={ref}>
       <input
+        id={id}
         className={CLASE_CAMPO}
         placeholder={placeholder}
         value={value}
@@ -246,18 +269,23 @@ export function ComboSimple({ opciones = [], value = '', onChange, placeholder =
 
 // ---------- 4. Toggle Sí/No (segmented control) ----------
 // El botón activo se distingue por fondo hoja + borde, no por sombra (§4).
-export function ToggleSiNo({ valor, alCambiar }) {
+export function ToggleSiNo({ valor, alCambiar, etiqueta }) {
   const base = `rounded-control border px-4 py-1.5 text-sm font-medium transition-colors duration-150 ${ANILLO_FOCO}`;
   const activo = 'border-tinta-200 bg-hoja text-tinta-900';
   const inactivo = 'border-transparent text-tinta-500 hover:text-tinta-800';
   return (
-    <div className="inline-flex rounded-control border border-tinta-200 bg-tinta-50 p-0.5">
-      <button type="button" onClick={() => alCambiar(true)} className={`${base} ${valor ? activo : inactivo}`}>
-        Sí
-      </button>
-      <button type="button" onClick={() => alCambiar(false)} className={`${base} ${!valor ? activo : inactivo}`}>
-        No
-      </button>
+    <div>
+      {etiqueta && (
+        <span className="mb-1 block text-sm font-normal text-tinta-600">{etiqueta}</span>
+      )}
+      <div role="group" aria-label={etiqueta} className="inline-flex rounded-control border border-tinta-200 bg-tinta-50 p-0.5">
+        <button type="button" onClick={() => alCambiar(true)} className={`${base} ${valor ? activo : inactivo}`}>
+          Sí
+        </button>
+        <button type="button" onClick={() => alCambiar(false)} className={`${base} ${!valor ? activo : inactivo}`}>
+          No
+        </button>
+      </div>
     </div>
   );
 }
@@ -393,7 +421,7 @@ export function Esqueleto({ filas = 3 }) {
 export function Tabla({ encabezados = [], children }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left">
+      <table className="tabla-responsiva w-full text-left">
         <thead>
           <tr className="border-b border-tinta-100">
             {encabezados.map((h, i) => (
@@ -420,9 +448,16 @@ export function Fila({ className = '', children }) {
   );
 }
 
-export function Celda({ numerica = false, className = '', children }) {
+// `etiqueta` es el nombre de la columna: en móvil se pinta a la izquierda
+// de la celda (ver .tabla-responsiva en index.css).
+export function Celda({ numerica = false, etiqueta, className = '', children }) {
   return (
-    <td className={`px-5 py-3.5 ${numerica ? 'dato text-right' : ''} ${className}`}>{children}</td>
+    <td
+      data-etiqueta={etiqueta}
+      className={`px-5 py-3.5 ${numerica ? 'dato text-right' : ''} ${className}`}
+    >
+      {children}
+    </td>
   );
 }
 

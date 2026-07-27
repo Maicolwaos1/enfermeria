@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserRoundPlus, Trash2 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
-  ContenedorPagina, EncabezadoPagina, Tarjeta, Etiqueta, Entrada, Boton, BarraAcciones,
+  ContenedorPagina, EncabezadoPagina, Tarjeta, Campo, Entrada, Boton, BarraAcciones,
   CirculoIniciales, ModalConfirmacion, Insignia, Alerta, EstadoVacio,
 } from './ui';
 
@@ -47,14 +47,13 @@ export default function Registro() {
         return;
       }
       setEnfermeras(datos);
-    } catch (error) {
+    } catch {
       setErrorLista('No se pudo conectar con el servidor');
     }
   };
 
   useEffect(() => {
     cargarEnfermeras();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const confirmarEliminar = async () => {
@@ -68,7 +67,7 @@ export default function Registro() {
       }
       setErrorLista('');
       await cargarEnfermeras();
-    } catch (error) {
+    } catch {
       setErrorLista('No se pudo conectar con el servidor');
     } finally {
       setEliminando(false);
@@ -118,7 +117,7 @@ export default function Registro() {
       setMensajeExito('Enfermera creada. Volviendo al inicio…');
       cargarEnfermeras();
       setTimeout(() => navigate('/dashboard'), 1500);
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);
@@ -137,28 +136,25 @@ export default function Registro() {
           <form onSubmit={handleRegistrar}>
             <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
               {/* Nombre + usuario en la misma fila */}
-              <label className="block">
-                <Etiqueta>Nombre completo</Etiqueta>
+              <Campo etiqueta="Nombre completo">
                 <Entrada
                   type="text"
                   placeholder="Ej. Ana López"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                 />
-              </label>
-              <label className="block">
-                <Etiqueta>Usuario</Etiqueta>
+              </Campo>
+              <Campo etiqueta="Usuario">
                 <Entrada
                   type="text"
                   placeholder="Ej. ana.lopez"
                   value={usuario}
                   onChange={(e) => setUsuario(e.target.value)}
                 />
-              </label>
+              </Campo>
 
               {/* Correo + contraseña en la misma fila */}
-              <label className="block">
-                <Etiqueta>Correo</Etiqueta>
+              <Campo etiqueta="Correo">
                 <Entrada
                   type="email"
                   invalido={!correoValido}
@@ -171,16 +167,15 @@ export default function Registro() {
                     El correo no tiene un formato válido
                   </span>
                 )}
-              </label>
-              <label className="block">
-                <Etiqueta>Contraseña</Etiqueta>
+              </Campo>
+              <Campo etiqueta="Contraseña">
                 <Entrada
                   type="password"
                   placeholder="Contraseña"
                   value={contrasenia}
                   onChange={(e) => setContrasenia(e.target.value)}
                 />
-              </label>
+              </Campo>
             </div>
 
             {mensajeError && (

@@ -54,7 +54,7 @@ export default function Dashboard() {
         }
         setTurno(datosTurno);
         setResumen(datosResumen);
-      } catch (error) {
+      } catch {
         setMensajeError('No se pudo conectar con el servidor');
         setTurno([]);
       }
@@ -81,7 +81,7 @@ export default function Dashboard() {
         return;
       }
       navigate(`/expediente/${datos.id}`);
-    } catch (error) {
+    } catch {
       setErrorBusqueda('No se pudo conectar con el servidor');
     } finally {
       setBuscando(false);

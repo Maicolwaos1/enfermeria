@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { TriangleAlert, Stethoscope, Clock, Pencil, Plus, Pill, Trash2, ClipboardList } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
-  Tarjeta, Etiqueta, Entrada, Area, Selector, Boton, CirculoIniciales,
+  Tarjeta, Campo, Entrada, Area, Selector, Boton, CirculoIniciales,
   ModalConfirmacion, ComboMultiple, ComboSimple, Insignia, Alerta, EstadoVacio, Esqueleto,
 } from './ui';
 import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES, MOTIVOS_COMUNES } from './catalogos';
@@ -99,7 +99,7 @@ export default function Expediente() {
 
       setPaciente(datos.paciente);
       setConsultas(datos.consultas || []);
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);
@@ -117,7 +117,7 @@ export default function Expediente() {
         const respuesta = await apiFetch('/api/medicamentos');
         const datos = await respuesta.json();
         if (respuesta.ok) setMedicamentos(datos);
-      } catch (error) {
+      } catch {
         // Si falla, el desplegable queda vacío pero la consulta se puede cerrar
       }
     };
@@ -157,7 +157,7 @@ export default function Expediente() {
         enfermedades_cronicas: enfermedadesCronicas,
       });
       setEditando(false);
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setGuardando(false);
@@ -184,9 +184,9 @@ export default function Expediente() {
           'pacientesRecientes',
           JSON.stringify(recientes.filter((p) => p.id !== Number(id)))
         );
-      } catch (error) { /* no es crítico */ }
+      } catch { /* no es crítico */ }
       navigate('/buscar');
-    } catch (error) {
+    } catch {
       setErrorEliminar('No se pudo conectar con el servidor');
       setModalEliminar(false);
     } finally {
@@ -224,7 +224,7 @@ export default function Expediente() {
       // Reflejar el cambio en pantalla sin recargar
       setPaciente({ ...paciente, fecha_nacimiento: fechaEditada });
       setEditandoFecha(false);
-    } catch (error) {
+    } catch {
       setErrorFecha('No se pudo conectar con el servidor');
     } finally {
       setGuardandoFecha(false);
@@ -256,7 +256,7 @@ export default function Expediente() {
       setIdMedicamento('');
       setCantidadRecetada('1');
       await cargarExpediente();
-    } catch (error) {
+    } catch {
       setErrorConsulta('No se pudo conectar con el servidor');
     } finally {
       setIniciando(false);
@@ -295,7 +295,7 @@ export default function Expediente() {
       // Aviso de stock (agotado / insuficiente) si el backend lo devolvió
       setAvisoStock(datos.aviso || '');
       await cargarExpediente();
-    } catch (error) {
+    } catch {
       setErrorConsulta('No se pudo conectar con el servidor');
     } finally {
       setCerrando(false);
@@ -430,24 +430,24 @@ export default function Expediente() {
 
             {editando ? (
               <div className="space-y-3">
-                <div className="block">
-                  <Etiqueta>Alergias</Etiqueta>
-                  <ComboMultiple
+                <Campo etiqueta="Alergias">
+                  {(id) => <ComboMultiple
+                    id={id}
                     opciones={ALERGIAS_COMUNES}
                     value={alergias}
                     onChange={setAlergias}
                     placeholder="Buscar o escribir alergia…"
-                  />
-                </div>
-                <div className="block">
-                  <Etiqueta>Enfermedades crónicas</Etiqueta>
-                  <ComboMultiple
+                  />}
+                </Campo>
+                <Campo etiqueta="Enfermedades crónicas">
+                  {(id) => <ComboMultiple
+                    id={id}
                     opciones={ENFERMEDADES_CRONICAS_COMUNES}
                     value={enfermedadesCronicas}
                     onChange={setEnfermedadesCronicas}
                     placeholder="Buscar o escribir enfermedad…"
-                  />
-                </div>
+                  />}
+                </Campo>
                 <div className="flex justify-end gap-2">
                   <Boton variante="suave" onClick={() => setEditando(false)}>
                     Cancelar
@@ -510,26 +510,23 @@ export default function Expediente() {
 
             {consultaAbierta ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label className="block sm:col-span-2">
-                  <Etiqueta>Diagnóstico *</Etiqueta>
+                <Campo etiqueta="Diagnóstico *" className="sm:col-span-2">
                   <Area
                     rows={2}
                     placeholder="Ej. cefalea leve, se administra paracetamol"
                     value={diagnostico}
                     onChange={(e) => setDiagnostico(e.target.value)}
                   />
-                </label>
-                <label className="block">
-                  <Etiqueta>Notas (opcional)</Etiqueta>
+                </Campo>
+                <Campo etiqueta="Notas (opcional)">
                   <Area
                     rows={2}
                     placeholder="Observaciones de la atención"
                     value={notas}
                     onChange={(e) => setNotas(e.target.value)}
                   />
-                </label>
-                <label className="block">
-                  <Etiqueta>Medicamento recetado (opcional)</Etiqueta>
+                </Campo>
+                <Campo etiqueta="Medicamento recetado (opcional)">
                   <Selector
                     value={idMedicamento}
                     onChange={(e) => setIdMedicamento(e.target.value)}
@@ -541,10 +538,9 @@ export default function Expediente() {
                       </option>
                     ))}
                   </Selector>
-                </label>
+                </Campo>
                 {idMedicamento && (
-                  <label className="block">
-                    <Etiqueta>Cantidad a descontar</Etiqueta>
+                  <Campo etiqueta="Cantidad a descontar">
                     <Entrada
                       type="text"
                       inputMode="numeric"
@@ -553,7 +549,7 @@ export default function Expediente() {
                       value={cantidadRecetada}
                       onChange={(e) => setCantidadRecetada(e.target.value.replace(/\D/g, ''))}
                     />
-                  </label>
+                  </Campo>
                 )}
                 <div className="flex items-end justify-end sm:col-span-2">
                   <Boton onClick={cerrarConsulta} disabled={cerrando}>
@@ -568,15 +564,15 @@ export default function Expediente() {
                 descripcion={`Anota por qué viene ${paciente.nombre.split(' ')[0]} y registra su entrada: aparecerá en el tablero de la pantalla de inicio.`}
                 accion={
                   <div className="flex flex-wrap items-end justify-center gap-2">
-                    <div className="w-64 text-left">
-                      <Etiqueta>Motivo de la visita</Etiqueta>
-                      <ComboSimple
+                    <Campo etiqueta="Motivo de la visita" className="w-64 text-left">
+                      {(id) => <ComboSimple
+                        id={id}
                         opciones={MOTIVOS_COMUNES}
                         value={motivo}
                         onChange={setMotivo}
                         placeholder="Ej. dolor de cabeza"
-                      />
-                    </div>
+                      />}
+                    </Campo>
                     <Boton onClick={iniciarConsulta} disabled={iniciando}>
                       <Plus size={16} strokeWidth={2} />
                       {iniciando ? 'Iniciando…' : 'Iniciar consulta'}

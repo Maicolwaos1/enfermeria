@@ -69,3 +69,42 @@ body {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
+
+/* Tablas en pantallas chicas: cada fila se lee como una tarjeta, con el
+   nombre de la columna a la izquierda y el valor a la derecha. */
+@media (max-width: 40rem) {
+  .tabla-responsiva thead {
+    display: none;
+  }
+
+  .tabla-responsiva tr {
+    display: block;
+    padding: 0.5rem 0;
+  }
+
+  .tabla-responsiva td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.375rem 1.25rem;
+    text-align: right;
+  }
+
+  .tabla-responsiva td::before {
+    content: attr(data-etiqueta);
+    font-family: var(--font-titulo);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-tinta-500);
+    text-align: left;
+  }
+
+  /* La celda de acciones no lleva rótulo y va a lo ancho */
+  .tabla-responsiva td:not([data-etiqueta]) {
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+  }
+}

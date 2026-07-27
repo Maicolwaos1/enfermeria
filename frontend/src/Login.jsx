@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Stethoscope } from 'lucide-react';
 import { API_URL } from './api';
-import { ContenedorPagina, Tarjeta, Etiqueta, Entrada, Boton, BarraAcciones, Alerta } from './ui';
+import { ContenedorPagina, Tarjeta, Campo, Entrada, Boton, BarraAcciones, Alerta } from './ui';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -55,7 +55,7 @@ export default function Login() {
       localStorage.setItem('nombreEnfermera', datos.nombre || usuario);
       localStorage.setItem('rolEnfermera', datos.rol || 'enfermera');
       navigate('/dashboard');
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);
@@ -84,25 +84,23 @@ export default function Login() {
               </Alerta>
             )}
 
-            <label className="block">
-              <Etiqueta>Usuario</Etiqueta>
+            <Campo etiqueta="Usuario">
               <Entrada
                 type="text"
                 placeholder="Tu usuario"
                 value={usuario}
                 onChange={(e) => setUsuario(e.target.value)}
               />
-            </label>
+            </Campo>
 
-            <label className="mt-4 block">
-              <Etiqueta>Contraseña</Etiqueta>
+            <Campo etiqueta="Contraseña" className="mt-4">
               <Entrada
                 type="password"
                 placeholder="Tu contraseña"
                 value={contrasenia}
                 onChange={(e) => setContrasenia(e.target.value)}
               />
-            </label>
+            </Campo>
 
             {mensajeError && (
               <p className="mt-4 text-sm font-medium text-urgente-600">{mensajeError}</p>

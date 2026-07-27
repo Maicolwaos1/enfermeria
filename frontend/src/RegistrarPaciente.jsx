@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserPlus, ArrowRight } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
-  ContenedorPagina, EncabezadoPagina, Tarjeta, Etiqueta, Entrada, EntradaConPrefijo,
+  ContenedorPagina, EncabezadoPagina, Tarjeta, Campo, Entrada, EntradaConPrefijo,
   ToggleSiNo, Boton, BarraAcciones, CirculoIniciales, ComboMultiple,
 } from './ui';
 import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES } from './catalogos';
@@ -21,7 +21,7 @@ export default function RegistrarPaciente() {
         const respuesta = await apiFetch('/api/pacientes-recientes');
         const datos = await respuesta.json();
         if (respuesta.ok) setRecientes(datos);
-      } catch (error) {
+      } catch {
         // Si falla, simplemente no se muestra la lista (no es crítico)
       }
     };
@@ -101,7 +101,7 @@ export default function RegistrarPaciente() {
 
       // Al guardar, vamos directo al expediente del paciente nuevo
       navigate(`/expediente/${datos.id}`);
-    } catch (error) {
+    } catch {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setCargando(false);
@@ -120,19 +120,17 @@ export default function RegistrarPaciente() {
           <form onSubmit={handleRegistrar}>
             <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
               {/* Nombre: ancho completo */}
-              <label className="block sm:col-span-2">
-                <Etiqueta>Nombre completo *</Etiqueta>
+              <Campo etiqueta="Nombre completo *" className="sm:col-span-2">
                 <Entrada
                   type="text"
                   placeholder="Ej. Juan Pérez García"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                 />
-              </label>
+              </Campo>
 
               {/* Matrícula + fecha de nacimiento en la misma fila */}
-              <label className="block">
-                <Etiqueta>Matrícula *</Etiqueta>
+              <Campo etiqueta="Matrícula *">
                 <EntradaConPrefijo
                   prefijo="UP"
                   type="text"
@@ -142,20 +140,18 @@ export default function RegistrarPaciente() {
                   value={matriculaNum}
                   onChange={(e) => setMatriculaNum(e.target.value.replace(/\D/g, ''))}
                 />
-              </label>
-              <label className="block">
-                <Etiqueta>Fecha de nacimiento</Etiqueta>
+              </Campo>
+              <Campo etiqueta="Fecha de nacimiento">
                 <Entrada
                   type="date"
                   className="dato"
                   value={fechaNacimiento}
                   onChange={(e) => setFechaNacimiento(e.target.value)}
                 />
-              </label>
+              </Campo>
 
               {/* Correo + teléfono en la misma fila */}
-              <label className="block">
-                <Etiqueta>Correo</Etiqueta>
+              <Campo etiqueta="Correo">
                 <Entrada
                   type="email"
                   invalido={!correoValido}
@@ -168,9 +164,8 @@ export default function RegistrarPaciente() {
                     El correo no tiene un formato válido
                   </span>
                 )}
-              </label>
-              <label className="block">
-                <Etiqueta>Teléfono</Etiqueta>
+              </Campo>
+              <Campo etiqueta="Teléfono">
                 <Entrada
                   type="tel"
                   className="dato"
@@ -178,12 +173,12 @@ export default function RegistrarPaciente() {
                   value={telefono}
                   onChange={(e) => setTelefono(e.target.value)}
                 />
-              </label>
+              </Campo>
 
               {/* Alergias y crónicas lado a lado, con toggle Sí/No */}
               <div>
-                <Etiqueta>¿Tiene alergias?</Etiqueta>
                 <ToggleSiNo
+                  etiqueta="¿Tiene alergias?"
                   valor={tieneAlergias}
                   alCambiar={(v) => { setTieneAlergias(v); if (!v) setAlergias(''); }}
                 />
@@ -199,8 +194,8 @@ export default function RegistrarPaciente() {
                 )}
               </div>
               <div>
-                <Etiqueta>¿Tiene enfermedades crónicas?</Etiqueta>
                 <ToggleSiNo
+                  etiqueta="¿Tiene enfermedades crónicas?"
                   valor={tieneCronicas}
                   alCambiar={(v) => { setTieneCronicas(v); if (!v) setEnfermedadesCronicas(''); }}
                 />

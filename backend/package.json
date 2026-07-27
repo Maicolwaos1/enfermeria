@@ -7,9 +7,8 @@
     "start": "node server.js",
     "preparar-bd": "node prepararBd.js",
     "crear-admin": "node crearAdmin.js",
-    "crear-tabla-consultas": "node crearTablaConsultas.js",
-    "crear-tabla-medicamentos": "node crearTablaMedicamentos.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "revisar-api": "node revisarApi.js"
   },
   "keywords": [],
   "author": "",

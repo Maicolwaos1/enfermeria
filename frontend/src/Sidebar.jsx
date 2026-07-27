@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Stethoscope, House, Search, UserPlus, PillBottle, CircleUser, LogOut, UserRoundPlus } from 'lucide-react';
-import { limpiarSesion } from './api';
+import { apiFetch, limpiarSesion } from './api';
+import { Insignia } from './ui';
 
 // Enlaces principales de navegación
 const ENLACES = [
@@ -18,6 +20,23 @@ export default function Sidebar() {
   const rol = localStorage.getItem('rolEnfermera') || 'enfermera';
   const esAdmin = rol === 'admin';
 
+  // Cuántos medicamentos están bajo su mínimo: la insignia en "Inventario"
+  // avisa desde cualquier pantalla, sin tener que entrar a revisar.
+  const [stockBajo, setStockBajo] = useState(0);
+
+  useEffect(() => {
+    const cargarAlertas = async () => {
+      try {
+        const respuesta = await apiFetch('/api/medicamentos/alertas');
+        const datos = await respuesta.json();
+        if (respuesta.ok) setStockBajo(datos.total);
+      } catch {
+        // Si falla, la navegación sigue funcionando sin la insignia
+      }
+    };
+    cargarAlertas();
+  }, []);
+
   const salir = () => {
     limpiarSesion();
     navigate('/');
@@ -27,7 +46,7 @@ export default function Sidebar() {
   // pegada al borde izquierdo. Inactivo: mismo borde en transparente
   // para que el texto no se recorra al cambiar de sección.
   const claseEnlace = ({ isActive }) =>
-    `flex items-center gap-3 border-l-2 px-4 py-2.5 text-sm transition-colors duration-150 max-md:justify-center max-md:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eucalipto-500 ${
+    `relative flex items-center gap-3 border-l-2 px-4 py-2.5 text-sm transition-colors duration-150 max-md:justify-center max-md:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eucalipto-500 ${
       isActive
         ? 'border-eucalipto-600 bg-tinta-100 font-medium text-tinta-900'
         : 'border-transparent text-tinta-600 hover:bg-tinta-50 hover:text-tinta-900'
@@ -49,6 +68,20 @@ export default function Sidebar() {
           <NavLink key={ruta} to={ruta} className={claseEnlace}>
             <Icono size={19} strokeWidth={2} className="shrink-0" />
             <span className="max-md:hidden">{texto}</span>
+
+            {/* Aviso de stock bajo: solo en Inventario y solo si hay */}
+            {ruta === '/inventario' && stockBajo > 0 && (
+              <>
+                <Insignia tono="aviso" className="ml-auto max-md:hidden">
+                  <span className="dato">{stockBajo}</span>
+                </Insignia>
+                {/* En el sidebar colapsado no cabe el número: un punto basta */}
+                <span
+                  className="absolute right-3 top-2 h-2 w-2 rounded-full bg-aviso-600 md:hidden"
+                  title={`${stockBajo} medicamento(s) con stock bajo`}
+                />
+              </>
+            )}
           </NavLink>
         ))}
 

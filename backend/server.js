@@ -7,6 +7,15 @@ const bcrypt = require('bcrypt');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
 
+// Validaciones de los datos que entran por la API (Sprint 8)
+const {
+    validarEnfermera,
+    validarPaciente,
+    validarFechaNacimiento,
+    validarMedicamento,
+    esEnteroNoNegativo,
+} = require('./validaciones');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -86,9 +95,11 @@ app.get('/', (req, res) => {
 app.post('/registro', verificarToken, soloAdmin, async (req, res) => {
     const { nombre, usuario, password, correo } = req.body;
 
-    // Verificar que vengan todos los datos
-    if (!nombre || !usuario || !password || !correo) {
-        return res.status(400).json({ mensaje: 'Faltan campos: nombre, usuario, correo y contraseña son obligatorios.' });
+    // El servidor revisa formato y obligatorios aunque el formulario ya
+    // lo haya hecho: la API también se puede llamar desde fuera.
+    const invalido = validarEnfermera({ nombre, usuario, correo, password });
+    if (invalido) {
+        return res.status(400).json(invalido);
     }
 
     try {
@@ -248,9 +259,10 @@ app.post('/api/pacientes', (req, res) => {
         enfermedades_cronicas,
     } = req.body;
 
-    // Nombre y matrícula son obligatorios; el resto puede quedar vacío
-    if (!nombre || !matricula) {
-        return res.status(400).json({ mensaje: 'Falta capturar el nombre o la matrícula: los dos son obligatorios.' });
+    // Nombre y matrícula obligatorios; el resto solo se revisa si viene
+    const invalido = validarPaciente({ nombre, matricula, correo, telefono, fecha_nacimiento });
+    if (invalido) {
+        return res.status(400).json(invalido);
     }
 
     const sql = `
@@ -450,22 +462,36 @@ app.get('/api/medicamentos', (req, res) => {
     });
 });
 
+// --- Sprint 8, tarea 1: Medicamentos por debajo de su mínimo ---
+// GET /api/medicamentos/alertas
+// Devuelve solo los que hay que reabastecer, del más urgente al menos
+// (mayor faltante primero) para que la lista sirva de orden de compra.
+app.get('/api/medicamentos/alertas', (req, res) => {
+    const sql = `
+        SELECT id, nombre, cantidad, unidad, cantidad_minima,
+               (cantidad_minima - cantidad) AS faltante
+          FROM medicamentos
+         WHERE cantidad < cantidad_minima AND eliminado_en IS NULL
+         ORDER BY faltante DESC, nombre
+    `;
+
+    db.query(sql, (error, resultados) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'No se pudieron cargar las alertas. Vuelve a intentar.' });
+        }
+        res.status(200).json({ total: resultados.length, medicamentos: resultados });
+    });
+});
+
 // --- Tarea 3: Agregar un medicamento nuevo ---
 // POST /api/medicamentos
 // Recibe: nombre (obligatorio), cantidad, unidad y cantidad_minima (opcionales).
 app.post('/api/medicamentos', (req, res) => {
     const { nombre, cantidad, unidad, cantidad_minima } = req.body;
 
-    if (!nombre || !nombre.trim()) {
-        return res.status(400).json({ mensaje: 'Falta el nombre del medicamento.' });
-    }
-
-    // Las cantidades deben ser números enteros no negativos (si vienen)
-    if (cantidad !== undefined && (!Number.isInteger(Number(cantidad)) || Number(cantidad) < 0)) {
-        return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero de 0 en adelante.' });
-    }
-    if (cantidad_minima !== undefined && (!Number.isInteger(Number(cantidad_minima)) || Number(cantidad_minima) < 0)) {
-        return res.status(400).json({ mensaje: 'La cantidad mínima debe ser un número entero de 0 en adelante.' });
+    const invalido = validarMedicamento({ nombre, cantidad, cantidad_minima });
+    if (invalido) {
+        return res.status(400).json(invalido);
     }
 
     const sql = `
@@ -500,8 +526,8 @@ app.patch('/api/medicamentos/:id', (req, res) => {
     const { id } = req.params;
     const { cantidad } = req.body;
 
-    if (cantidad === undefined || !Number.isInteger(Number(cantidad)) || Number(cantidad) < 0) {
-        return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero de 0 en adelante.' });
+    if (cantidad === undefined || !esEnteroNoNegativo(cantidad)) {
+        return res.status(400).json({ campo: 'cantidad', mensaje: 'La cantidad debe ser un número entero de 0 en adelante.' });
     }
 
     const sql = 'UPDATE medicamentos SET cantidad = ? WHERE id = ? AND eliminado_en IS NULL';
@@ -529,22 +555,9 @@ app.patch('/api/pacientes/:id/fecha-nacimiento', (req, res) => {
     const { id } = req.params;
     const { fecha_nacimiento } = req.body;
 
-    if (!fecha_nacimiento || !/^\d{4}-\d{2}-\d{2}$/.test(fecha_nacimiento)) {
-        return res.status(400).json({ mensaje: 'La fecha debe tener formato AAAA-MM-DD' });
-    }
-
-    // Que sea una fecha real (rechaza cosas como 2026-02-30)
-    const [anio, mes, dia] = fecha_nacimiento.split('-').map(Number);
-    const fecha = new Date(anio, mes - 1, dia);
-    const esReal =
-        fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia;
-    if (!esReal) {
-        return res.status(400).json({ mensaje: 'Esa fecha no existe en el calendario' });
-    }
-
-    // Que no sea futura
-    if (fecha > new Date()) {
-        return res.status(400).json({ mensaje: 'La fecha de nacimiento no puede ser futura' });
+    const invalido = validarFechaNacimiento(fecha_nacimiento);
+    if (invalido) {
+        return res.status(400).json(invalido);
     }
 
     const sql = 'UPDATE pacientes SET fecha_nacimiento = ? WHERE id = ? AND eliminado_en IS NULL';

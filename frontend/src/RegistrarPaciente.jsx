@@ -42,6 +42,8 @@ export default function RegistrarPaciente() {
 
   const [mensajeError, setMensajeError] = useState('');
   const [cargando, setCargando] = useState(false);
+  // Campo que rechazó el servidor: se marca en rojo sin recargar la página
+  const [campoInvalido, setCampoInvalido] = useState('');
 
   // Formato de correo válido: algo@dominio.com (no cualquier texto)
   const correoValido = correo === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
@@ -71,6 +73,7 @@ export default function RegistrarPaciente() {
     }
 
     setMensajeError('');
+    setCampoInvalido('');
     setCargando(true);
 
     // Reconstruimos la matrícula completa con el prefijo fijo "UP"
@@ -94,8 +97,10 @@ export default function RegistrarPaciente() {
       const datos = await respuesta.json();
 
       if (!respuesta.ok) {
-        // El backend manda 400 si la matrícula ya existe o faltan datos
+        // El backend manda 400 con el campo culpable si algo no pasa la
+        // validación (matrícula repetida o mal formada, correo, teléfono)
         setMensajeError(datos.mensaje || 'No se pudo registrar al paciente');
+        setCampoInvalido(datos.campo || '');
         return;
       }
 
@@ -122,6 +127,7 @@ export default function RegistrarPaciente() {
               {/* Nombre: ancho completo */}
               <Campo etiqueta="Nombre completo *" className="sm:col-span-2">
                 <Entrada
+                  invalido={campoInvalido === 'nombre'}
                   type="text"
                   placeholder="Ej. Juan Pérez García"
                   value={nombre}
@@ -154,7 +160,7 @@ export default function RegistrarPaciente() {
               <Campo etiqueta="Correo">
                 <Entrada
                   type="email"
-                  invalido={!correoValido}
+                  invalido={!correoValido || campoInvalido === 'correo'}
                   placeholder="nombre@gmail.com"
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
@@ -167,6 +173,7 @@ export default function RegistrarPaciente() {
               </Campo>
               <Campo etiqueta="Teléfono">
                 <Entrada
+                  invalido={campoInvalido === 'telefono'}
                   type="tel"
                   className="dato"
                   placeholder="10 dígitos"

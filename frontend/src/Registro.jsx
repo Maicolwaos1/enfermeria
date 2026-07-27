@@ -8,6 +8,9 @@ import {
   CirculoIniciales, ModalConfirmacion, Insignia, Alerta, EstadoVacio,
 } from './ui';
 
+// Misma regla que aplica el servidor en backend/validaciones.js
+const MIN_PASSWORD = 8;
+
 // El id de la enfermera con sesión viene dentro del token JWT (payload)
 function idUsuarioActual() {
   try {
@@ -30,6 +33,8 @@ export default function Registro() {
   const [mensajeError, setMensajeError] = useState('');
   const [mensajeExito, setMensajeExito] = useState('');
   const [cargando, setCargando] = useState(false);
+  // Campo que rechazó el servidor: se marca en rojo sin recargar la página
+  const [campoInvalido, setCampoInvalido] = useState('');
 
   // Lista del personal registrado (GET /api/enfermeras, solo admin)
   const [enfermeras, setEnfermeras] = useState([]);
@@ -89,12 +94,21 @@ export default function Registro() {
 
     if (!correoValido) {
       setMensajeError('El correo no tiene un formato válido (ej. nombre@gmail.com)');
+      setCampoInvalido('correo');
+      setMensajeExito('');
+      return;
+    }
+
+    if (contrasenia.length < MIN_PASSWORD) {
+      setMensajeError(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
+      setCampoInvalido('password');
       setMensajeExito('');
       return;
     }
 
     setMensajeError('');
     setMensajeExito('');
+    setCampoInvalido('');
     setCargando(true);
 
     try {
@@ -108,8 +122,10 @@ export default function Registro() {
       const datos = await respuesta.json();
 
       if (!respuesta.ok) {
-        // El backend manda 400 si el usuario/correo ya existen o faltan datos
+        // El backend manda 400 con el campo culpable si algo no pasa la
+        // validación (correo mal escrito, contraseña corta, usuario en uso)
         setMensajeError(datos.mensaje || 'No se pudo crear la cuenta');
+        setCampoInvalido(datos.campo || '');
         return;
       }
 
@@ -138,6 +154,7 @@ export default function Registro() {
               {/* Nombre + usuario en la misma fila */}
               <Campo etiqueta="Nombre completo">
                 <Entrada
+                  invalido={campoInvalido === 'nombre'}
                   type="text"
                   placeholder="Ej. Ana López"
                   value={nombre}
@@ -146,6 +163,7 @@ export default function Registro() {
               </Campo>
               <Campo etiqueta="Usuario">
                 <Entrada
+                  invalido={campoInvalido === 'usuario'}
                   type="text"
                   placeholder="Ej. ana.lopez"
                   value={usuario}
@@ -157,7 +175,7 @@ export default function Registro() {
               <Campo etiqueta="Correo">
                 <Entrada
                   type="email"
-                  invalido={!correoValido}
+                  invalido={!correoValido || campoInvalido === 'correo'}
                   placeholder="nombre@gmail.com"
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
@@ -170,8 +188,9 @@ export default function Registro() {
               </Campo>
               <Campo etiqueta="Contraseña">
                 <Entrada
+                  invalido={campoInvalido === 'password'}
                   type="password"
-                  placeholder="Contraseña"
+                  placeholder={`Mínimo ${MIN_PASSWORD} caracteres`}
                   value={contrasenia}
                   onChange={(e) => setContrasenia(e.target.value)}
                 />

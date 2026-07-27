@@ -319,7 +319,7 @@ app.patch('/api/pacientes/:id/alergias', (req, res) => {
 // Recibe: id_paciente. La hora de entrada la pone MySQL automáticamente
 // y la enfermera se toma del token (req.enfermera, lo llena verificarToken).
 app.post('/api/consultas', (req, res) => {
-    const { id_paciente } = req.body;
+    const { id_paciente, motivo } = req.body;
 
     if (!id_paciente) {
         return res.status(400).json({ mensaje: 'Falta el id del paciente' });
@@ -345,9 +345,10 @@ app.post('/api/consultas', (req, res) => {
                 return res.status(400).json({ mensaje: 'Este paciente ya tiene una consulta en curso' });
             }
 
-            const sql = 'INSERT INTO consultas (id_paciente, id_enfermera) VALUES (?, ?)';
+            const sql = 'INSERT INTO consultas (id_paciente, id_enfermera, motivo) VALUES (?, ?, ?)';
+            const motivoLimpio = (motivo || '').trim() || null;
 
-            db.query(sql, [id_paciente, req.enfermera.id], (errorInsert, resultado) => {
+            db.query(sql, [id_paciente, req.enfermera.id, motivoLimpio], (errorInsert, resultado) => {
                 if (errorInsert) {
                     return res.status(500).json({ mensaje: 'Error al iniciar la consulta' });
                 }
@@ -558,6 +559,34 @@ app.patch('/api/pacientes/:id/fecha-nacimiento', (req, res) => {
         }
 
         res.status(200).json({ mensaje: 'Fecha de nacimiento actualizada correctamente' });
+    });
+});
+
+// ============================================================
+//  REDISEÑO UI — Tablero de turno: quién está en la enfermería ahora
+// ============================================================
+// GET /api/turno
+// Consultas abiertas (sin hora de salida), de la más antigua a la más
+// reciente: la que lleva más tiempo esperando va primero. Incluye la
+// bandera de alergias/crónicas para marcar a quién hay que revisar.
+app.get('/api/turno', (req, res) => {
+    const sql = `
+        SELECT c.id, c.hora_entrada, c.motivo,
+               p.id AS id_paciente, p.nombre, p.matricula,
+               CASE WHEN (p.alergias IS NOT NULL AND p.alergias <> '')
+                      OR (p.enfermedades_cronicas IS NOT NULL AND p.enfermedades_cronicas <> '')
+                    THEN 1 ELSE 0 END AS tiene_alertas
+          FROM consultas c
+          JOIN pacientes p ON p.id = c.id_paciente
+         WHERE c.hora_salida IS NULL AND p.eliminado_en IS NULL
+         ORDER BY c.hora_entrada ASC
+    `;
+
+    db.query(sql, (error, resultados) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'Error en el servidor' });
+        }
+        res.status(200).json(resultados);
     });
 });
 

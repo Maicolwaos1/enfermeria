@@ -53,6 +53,29 @@ export const ENFERMEDADES_CRONICAS_COMUNES = [
   'Ansiedad',
 ];
 
+// Motivo de la visita: se captura al abrir la consulta y es lo que se
+// lee en el tablero de turno.
+export const MOTIVOS_COMUNES = [
+  'Dolor de cabeza',
+  'Dolor abdominal',
+  'Dolor muscular',
+  'Curación',
+  'Herida o raspón',
+  'Golpe o contusión',
+  'Esguince',
+  'Fiebre',
+  'Náuseas o vómito',
+  'Diarrea',
+  'Mareo o desmayo',
+  'Crisis alérgica',
+  'Crisis asmática',
+  'Cólico menstrual',
+  'Presión alta o baja',
+  'Toma de medicamento',
+  'Ansiedad o crisis nerviosa',
+  'Revisión general',
+];
+
 export const UNIDADES_COMUNES = [
   'Piezas',
   'Tabletas',

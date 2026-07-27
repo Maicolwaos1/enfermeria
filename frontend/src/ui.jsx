@@ -353,29 +353,6 @@ export function Tarjeta({ className = '', children }) {
   );
 }
 
-// TEMPORAL: la reemplazan el tablero de turno (§6) y la franja de cifras.
-// Se elimina en el paso 3 (Inventario) y el paso 5 (Inicio).
-export function TarjetaMetrica({ Icono, etiqueta, valor, esAlerta = false }) {
-  const activa = esAlerta && valor > 0; // el tono de aviso solo cuando hay algo que avisar
-  return (
-    <Tarjeta className="flex items-center gap-4 p-5">
-      <div
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-          activa ? 'bg-aviso-50 text-aviso-600' : 'bg-eucalipto-50 text-eucalipto-700'
-        }`}
-      >
-        <Icono size={21} strokeWidth={2} />
-      </div>
-      <div className="min-w-0">
-        <p className={`dato text-3xl font-semibold ${activa ? 'text-aviso-800' : 'text-tinta-900'}`}>
-          {valor}
-        </p>
-        <p className="truncate text-sm text-tinta-500">{etiqueta}</p>
-      </div>
-    </Tarjeta>
-  );
-}
-
 // ---------- Estado vacío ----------
 // Un vacío es una invitación a actuar, no un "sin datos": siempre dice
 // qué falta y, cuando aplica, ofrece el botón para resolverlo.

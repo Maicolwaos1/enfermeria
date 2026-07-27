@@ -1,22 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import {
-  Users, Stethoscope, TriangleAlert, PillBottle, Search, ClipboardList, ArrowRight,
-} from 'lucide-react';
+import { TriangleAlert, Search, ArrowRight, DoorOpen } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
-import { TarjetaMetrica, Tarjeta, Boton, EntradaConPrefijo, Alerta, EstadoVacio } from './ui';
-
-// "14/07/2026 09:35" a partir del datetime que guarda MySQL
-function formatearFechaHora(valor) {
-  if (!valor) return '';
-  const fecha = new Date(valor);
-  if (isNaN(fecha)) return String(valor);
-  return new Intl.DateTimeFormat('es-MX', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  }).format(fecha);
-}
+import { Tarjeta, Boton, EntradaConPrefijo, Alerta, EstadoVacio, Insignia, Esqueleto } from './ui';
 
 // "Domingo, 26 de julio": solo la primera letra en mayúscula, sin tocar
 // las preposiciones (un capitalize de CSS rompía el "de").
@@ -27,12 +14,23 @@ function fechaDeHoy() {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+// Tiempo que lleva esperando: "8 min", "1 h 12 min"
+function tiempoTranscurrido(desde) {
+  const minutos = Math.max(0, Math.round((Date.now() - new Date(desde).getTime()) / 60000));
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
+}
+
 export default function Dashboard() {
   const navigate = useNavigate();
-  const nombre = localStorage.getItem('nombreEnfermera') || '';
 
+  const [turno, setTurno] = useState(null);   // null = aún cargando
   const [resumen, setResumen] = useState(null);
   const [mensajeError, setMensajeError] = useState('');
+  // Cambia cada 30 s solo para recalcular los minutos de espera
+  const [, setTic] = useState(0);
 
   // Búsqueda rápida por matrícula (mismo endpoint de siempre)
   const [matriculaNum, setMatriculaNum] = useState('');
@@ -40,20 +38,34 @@ export default function Dashboard() {
   const [errorBusqueda, setErrorBusqueda] = useState('');
 
   useEffect(() => {
-    const cargarResumen = async () => {
+    const cargar = async () => {
       try {
-        const respuesta = await apiFetch('/api/dashboard/resumen');
-        const datos = await respuesta.json();
-        if (!respuesta.ok) {
-          setMensajeError(datos.mensaje || 'No se pudo cargar el resumen del día');
+        const [respTurno, respResumen] = await Promise.all([
+          apiFetch('/api/turno'),
+          apiFetch('/api/dashboard/resumen'),
+        ]);
+        const datosTurno = await respTurno.json();
+        const datosResumen = await respResumen.json();
+
+        if (!respTurno.ok || !respResumen.ok) {
+          setMensajeError(datosTurno.mensaje || datosResumen.mensaje || 'No se pudo cargar la información del día');
+          setTurno([]);
           return;
         }
-        setResumen(datos);
+        setTurno(datosTurno);
+        setResumen(datosResumen);
       } catch (error) {
         setMensajeError('No se pudo conectar con el servidor');
+        setTurno([]);
       }
     };
-    cargarResumen();
+    cargar();
+  }, []);
+
+  // El contador de espera se recalcula cada 30 s en el cliente
+  useEffect(() => {
+    const id = setInterval(() => setTic((t) => t + 1), 30000);
+    return () => clearInterval(id);
   }, []);
 
   const buscarRapido = async (e) => {
@@ -76,19 +88,15 @@ export default function Dashboard() {
     }
   };
 
+  const enEnfermeria = turno || [];
+
   return (
     <Layout>
-      {/* Encabezado + búsqueda rápida */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-titulo text-xl font-semibold tracking-tight text-tinta-900">
-            Bienvenida, {nombre}
-          </h1>
-          <p className="mt-0.5 text-sm text-tinta-500">{fechaDeHoy()}</p>
-        </div>
-
+      {/* Línea de utilidad: fecha y búsqueda rápida */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-tinta-500">{fechaDeHoy()}</p>
         <form onSubmit={buscarRapido} className="flex items-center gap-2">
-          <div className="w-48">
+          <div className="w-44">
             <EntradaConPrefijo
               prefijo="UP"
               type="text"
@@ -106,102 +114,78 @@ export default function Dashboard() {
         </form>
       </div>
       {errorBusqueda && (
-        <p className="-mt-3 mb-4 text-right text-sm font-medium text-urgente-600">{errorBusqueda}</p>
+        <p className="-mt-2 mb-4 text-right text-sm font-medium text-urgente-600">{errorBusqueda}</p>
       )}
 
       {mensajeError && (
-        <Alerta tono="urgente" Icono={TriangleAlert} className="mb-6">
+        <Alerta tono="urgente" Icono={TriangleAlert} className="mb-4">
           {mensajeError}
         </Alerta>
       )}
 
-      {/* Aviso de stock bajo: aviso, no urgente (el rojo es para alergias) */}
-      {resumen && resumen.stock_bajo > 0 && (
-        <Alerta
-          tono="aviso"
-          Icono={TriangleAlert}
-          className="mb-6"
-          titulo={`${resumen.stock_bajo} medicamento${resumen.stock_bajo !== 1 ? 's' : ''} con stock bajo`}
-        >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>
-              {resumen.medicamentos_bajos.map((m) => m.nombre).join(', ')}
-              {resumen.stock_bajo > resumen.medicamentos_bajos.length && '…'}
-            </span>
-            <Link
-              to="/inventario"
-              className="ml-auto flex items-center gap-1 font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
-            >
-              Ir al inventario <ArrowRight size={15} strokeWidth={2} />
-            </Link>
-          </div>
-        </Alerta>
-      )}
-
-      {/* Métricas */}
-      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <TarjetaMetrica
-          Icono={Users}
-          etiqueta="Alumnos registrados"
-          valor={resumen ? resumen.total_pacientes : '—'}
-        />
-        <TarjetaMetrica
-          Icono={Stethoscope}
-          etiqueta="Consultas de hoy"
-          valor={resumen ? resumen.consultas_hoy : '—'}
-        />
-        <TarjetaMetrica
-          Icono={TriangleAlert}
-          etiqueta="Con alergias o crónicas"
-          valor={resumen ? resumen.pacientes_con_alertas : '—'}
-        />
-        <TarjetaMetrica
-          Icono={PillBottle}
-          etiqueta="Medicamentos con stock bajo"
-          valor={resumen ? resumen.stock_bajo : '—'}
-          esAlerta
-        />
-      </div>
-
-      {/* Actividad reciente */}
+      {/* ===== Tablero de turno: quién está en la enfermería ahorita ===== */}
       <Tarjeta>
-        <header className="flex items-center gap-2 border-b border-tinta-100 px-5 py-4">
-          <ClipboardList size={18} strokeWidth={2} className="text-tinta-400" />
-          <h2 className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
-            Actividad reciente
-          </h2>
+        <header className="flex items-center justify-between gap-3 border-b border-tinta-100 px-5 py-3">
+          <h1 className="font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500">
+            En la enfermería
+          </h1>
+          <p className="text-sm text-tinta-600" aria-live="polite">
+            <span className="dato">{enEnfermeria.length}</span>{' '}
+            {enEnfermeria.length === 1 ? 'alumno' : 'alumnos'}
+          </p>
         </header>
 
-        {!resumen || resumen.ultimas_consultas.length === 0 ? (
+        {turno === null ? (
+          <Esqueleto filas={2} />
+        ) : enEnfermeria.length === 0 ? (
           <EstadoVacio
-            Icono={ClipboardList}
-            titulo="Todavía no hay movimiento"
-            descripcion="Las consultas que se registren hoy aparecerán aquí, de la más reciente a la más antigua."
+            Icono={DoorOpen}
+            titulo="Nadie en la enfermería ahora"
+            descripcion="Cuando llegue un alumno, busca su matrícula y registra su entrada desde el expediente."
+            accion={
+              <Boton onClick={() => navigate('/buscar')}>
+                <Search size={16} strokeWidth={2} />
+                Buscar paciente
+              </Boton>
+            }
           />
         ) : (
           <ul className="divide-y divide-tinta-100">
-            {resumen.ultimas_consultas.map((c) => (
-              <li key={c.id}>
+            {enEnfermeria.map((v) => (
+              <li key={v.id}>
                 <button
                   type="button"
-                  onClick={() => navigate(`/expediente/${c.id_paciente}`)}
+                  onClick={() => navigate(`/expediente/${v.id_paciente}`)}
                   className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-tinta-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eucalipto-500"
                 >
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-                    c.hora_salida ? 'bg-eucalipto-50 text-eucalipto-700' : 'bg-aviso-50 text-aviso-600'
-                  }`}>
-                    <Stethoscope size={16} strokeWidth={2} />
+                  {/* Punto de alerta: solo si tiene alergias o crónicas */}
+                  <span className="flex w-2 shrink-0 justify-center">
+                    {Boolean(v.tiene_alertas) && (
+                      <span
+                        className="h-2 w-2 rounded-full bg-urgente-600"
+                        title="Tiene alergias o enfermedades crónicas registradas"
+                      />
+                    )}
                   </span>
+
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-tinta-900">
-                      {c.paciente}
+                    <span className="flex flex-wrap items-baseline gap-x-3">
+                      <span className="truncate text-sm font-medium text-tinta-900">{v.nombre}</span>
+                      <span className="dato text-sm text-tinta-500">{v.matricula}</span>
                     </span>
-                    <span className="block truncate text-sm text-tinta-500">
-                      {c.hora_salida ? (c.diagnostico || 'Sin diagnóstico') : 'Consulta en curso'}
+                    <span className="block truncate text-sm text-tinta-600">
+                      {v.motivo || 'Sin motivo capturado'}
                     </span>
                   </span>
-                  <span className="dato shrink-0 text-sm text-tinta-500">
-                    {formatearFechaHora(c.hora_entrada)}
+
+                  {Boolean(v.tiene_alertas) && (
+                    <Insignia tono="urgente" className="max-sm:hidden">
+                      <TriangleAlert size={11} strokeWidth={2.5} /> Alertas
+                    </Insignia>
+                  )}
+
+                  <span className="dato shrink-0 text-sm font-medium text-tinta-800">
+                    {tiempoTranscurrido(v.hora_entrada)}
                   </span>
                 </button>
               </li>
@@ -209,6 +193,35 @@ export default function Dashboard() {
           </ul>
         )}
       </Tarjeta>
+
+      {/* Franja de cifras del día: una sola línea, sin tarjetas ni iconos */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-tinta-200 px-1 pt-3 text-sm text-tinta-600">
+        <span>
+          Visitas de hoy <span className="dato ml-1 font-medium text-tinta-900">{resumen ? resumen.consultas_hoy : '—'}</span>
+        </span>
+        <span className="hidden h-4 w-px bg-tinta-200 sm:block" />
+        <span>
+          Con alergias o crónicas{' '}
+          <span className="dato ml-1 font-medium text-tinta-900">
+            {resumen ? resumen.pacientes_con_alertas : '—'}
+          </span>
+        </span>
+        <span className="hidden h-4 w-px bg-tinta-200 sm:block" />
+        <Link
+          to="/inventario"
+          className="flex items-center gap-2 rounded-control underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
+        >
+          Medicamentos con stock bajo
+          {resumen && resumen.stock_bajo > 0 ? (
+            <Insignia tono="aviso">
+              <span className="dato">{resumen.stock_bajo}</span>
+            </Insignia>
+          ) : (
+            <span className="dato font-medium text-tinta-900">{resumen ? resumen.stock_bajo : '—'}</span>
+          )}
+          <ArrowRight size={14} strokeWidth={2} className="text-tinta-400" />
+        </Link>
+      </div>
     </Layout>
   );
 }

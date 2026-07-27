@@ -66,6 +66,8 @@ const COLUMNAS = [
   ['pacientes', 'telefono', 'VARCHAR(20) NULL'],
   ['pacientes', 'alergias', 'TEXT NULL'],
   ['pacientes', 'enfermedades_cronicas', 'TEXT NULL'],
+  // Motivo de la visita, capturado al abrir la consulta (tablero de turno)
+  ['consultas', 'motivo', 'VARCHAR(255) NULL'],
 ];
 
 async function main() {

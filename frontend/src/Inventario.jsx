@@ -3,7 +3,7 @@ import { PillBottle, TriangleAlert, Plus, X } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
-  TarjetaMetrica, Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina, ComboSimple,
+  Tarjeta, Boton, Etiqueta, Entrada, EncabezadoPagina, ComboSimple,
   Insignia, Alerta, EstadoVacio, Esqueleto, Tabla, Fila, Celda,
 } from './ui';
 import { MEDICAMENTOS_COMUNES, UNIDADES_COMUNES } from './catalogos';
@@ -146,19 +146,25 @@ export default function Inventario() {
         }
       />
 
-      {/* Tarjetas resumen */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:max-w-2xl">
-        <TarjetaMetrica
-          Icono={PillBottle}
-          etiqueta="Medicamentos registrados"
-          valor={cargando ? '—' : medicamentos.length}
-        />
-        <TarjetaMetrica
-          Icono={TriangleAlert}
-          etiqueta="Con stock bajo"
-          valor={cargando ? '—' : stockBajo}
-          esAlerta
-        />
+      {/* Franja de cifras: una sola línea, igual que en Inicio */}
+      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-tinta-200 px-1 pt-3 text-sm text-tinta-600">
+        <span>
+          Medicamentos registrados{' '}
+          <span className="dato ml-1 font-medium text-tinta-900">
+            {cargando ? '—' : medicamentos.length}
+          </span>
+        </span>
+        <span className="hidden h-4 w-px bg-tinta-200 sm:block" />
+        <span className="flex items-center gap-2">
+          Con stock bajo
+          {!cargando && stockBajo > 0 ? (
+            <Insignia tono="aviso">
+              <span className="dato">{stockBajo}</span>
+            </Insignia>
+          ) : (
+            <span className="dato font-medium text-tinta-900">{cargando ? '—' : 0}</span>
+          )}
+        </span>
       </div>
 
       {/* Tabla del inventario */}

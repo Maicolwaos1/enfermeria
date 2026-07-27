@@ -5,9 +5,9 @@ import { apiFetch } from './api';
 import Layout from './Layout';
 import {
   Tarjeta, Etiqueta, Entrada, Area, Selector, Boton, CirculoIniciales,
-  ModalConfirmacion, ComboMultiple, Insignia, Alerta, EstadoVacio, Esqueleto,
+  ModalConfirmacion, ComboMultiple, ComboSimple, Insignia, Alerta, EstadoVacio, Esqueleto,
 } from './ui';
-import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES } from './catalogos';
+import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES, MOTIVOS_COMUNES } from './catalogos';
 
 // "02/07/2026" para la fecha de nacimiento (sin la hora del ISO)
 function formatearFecha(valor) {
@@ -72,6 +72,8 @@ export default function Expediente() {
   // Estado de la consulta (Sprint 5)
   const [iniciando, setIniciando] = useState(false);
   const [cerrando, setCerrando] = useState(false);
+  // Motivo de la visita: se captura al abrir y es lo que se ve en el tablero
+  const [motivo, setMotivo] = useState('');
   const [diagnostico, setDiagnostico] = useState('');
   const [notas, setNotas] = useState('');
   const [errorConsulta, setErrorConsulta] = useState('');
@@ -237,7 +239,7 @@ export default function Expediente() {
       const respuesta = await apiFetch('/api/consultas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_paciente: Number(id) }),
+        body: JSON.stringify({ id_paciente: Number(id), motivo }),
       });
 
       const datos = await respuesta.json();
@@ -250,6 +252,7 @@ export default function Expediente() {
       // Limpiamos el formulario y recargamos el expediente para ver la consulta
       setDiagnostico('');
       setNotas('');
+      setMotivo('');
       setIdMedicamento('');
       setCantidadRecetada('1');
       await cargarExpediente();
@@ -562,12 +565,23 @@ export default function Expediente() {
               <EstadoVacio
                 Icono={Stethoscope}
                 titulo="Sin consulta en curso"
-                descripcion={`Cuando ${paciente.nombre.split(' ')[0]} llegue a la enfermería, registra su entrada para empezar a atenderlo.`}
+                descripcion={`Anota por qué viene ${paciente.nombre.split(' ')[0]} y registra su entrada: aparecerá en el tablero de la pantalla de inicio.`}
                 accion={
-                  <Boton onClick={iniciarConsulta} disabled={iniciando}>
-                    <Plus size={16} strokeWidth={2} />
-                    {iniciando ? 'Iniciando…' : 'Iniciar consulta'}
-                  </Boton>
+                  <div className="flex flex-wrap items-end justify-center gap-2">
+                    <div className="w-64 text-left">
+                      <Etiqueta>Motivo de la visita</Etiqueta>
+                      <ComboSimple
+                        opciones={MOTIVOS_COMUNES}
+                        value={motivo}
+                        onChange={setMotivo}
+                        placeholder="Ej. dolor de cabeza"
+                      />
+                    </div>
+                    <Boton onClick={iniciarConsulta} disabled={iniciando}>
+                      <Plus size={16} strokeWidth={2} />
+                      {iniciando ? 'Iniciando…' : 'Iniciar consulta'}
+                    </Boton>
+                  </div>
                 }
               />
             )}
@@ -613,11 +627,14 @@ export default function Expediente() {
                         {!cerrada && <span className="ml-2 font-sans text-aviso-800">· En curso</span>}
                       </p>
 
-                      {/* Diagnóstico como texto principal */}
+                      {/* Diagnóstico como texto principal; el motivo, debajo */}
                       <p className="mt-0.5 text-sm font-medium text-tinta-900">
                         {c.diagnostico ||
                           (cerrada ? 'Sin diagnóstico capturado' : 'Consulta en atención')}
                       </p>
+                      {c.motivo && (
+                        <p className="text-sm text-tinta-500">Motivo: {c.motivo}</p>
+                      )}
 
                       {/* Medicamento como badge */}
                       {c.medicamento_recetado && (

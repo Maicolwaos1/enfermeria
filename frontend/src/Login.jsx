@@ -110,7 +110,7 @@ export default function Login() {
 
             <BarraAcciones>
               <Boton type="submit" disabled={cargando}>
-                {cargando ? 'Entrando…' : 'Iniciar sesión'}
+                {cargando ? 'Iniciando sesión…' : 'Iniciar sesión'}
               </Boton>
             </BarraAcciones>
           </form>

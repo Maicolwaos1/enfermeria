@@ -50,7 +50,7 @@ function verificarToken(req, res, next) {
     const cabecera = req.headers['authorization'];
 
     if (!cabecera || !cabecera.startsWith('Bearer ')) {
-        return res.status(401).json({ mensaje: 'No autorizado: falta el token' });
+        return res.status(401).json({ mensaje: 'Tu sesión no está activa. Inicia sesión para continuar.' });
     }
 
     const token = cabecera.split(' ')[1];
@@ -61,7 +61,7 @@ function verificarToken(req, res, next) {
         next();
     } catch (error) {
         // Token inválido o expirado
-        return res.status(401).json({ mensaje: 'Sesión expirada o token inválido' });
+        return res.status(401).json({ mensaje: 'Tu sesión expiró. Inicia sesión otra vez para continuar.' });
     }
 }
 
@@ -71,7 +71,7 @@ function soloAdmin(req, res, next) {
     if (req.enfermera && req.enfermera.rol === 'admin') {
         return next();
     }
-    return res.status(403).json({ mensaje: 'Solo un administrador puede hacer esto' });
+    return res.status(403).json({ mensaje: 'Esta acción está reservada para administradores.' });
 }
 
 // --- Ruta principal de prueba ---
@@ -88,7 +88,7 @@ app.post('/registro', verificarToken, soloAdmin, async (req, res) => {
 
     // Verificar que vengan todos los datos
     if (!nombre || !usuario || !password || !correo) {
-        return res.status(400).json({ mensaje: 'Todos los campos son obligatorios' });
+        return res.status(400).json({ mensaje: 'Faltan campos: nombre, usuario, correo y contraseña son obligatorios.' });
     }
 
     try {
@@ -102,16 +102,16 @@ app.post('/registro', verificarToken, soloAdmin, async (req, res) => {
             if (error) {
                 // Si el usuario o correo ya existen, MySQL manda un error especial
                 if (error.code === 'ER_DUP_ENTRY') {
-                    return res.status(400).json({ mensaje: 'El usuario o correo ya están registrados' });
+                    return res.status(400).json({ mensaje: 'No se pudo crear la cuenta: ese usuario o ese correo ya están en uso.' });
                 }
-                return res.status(500).json({ mensaje: 'Error al registrar la enfermera' });
+                return res.status(500).json({ mensaje: 'No se pudo crear la cuenta. Vuelve a intentar en unos segundos.' });
             }
 
-            res.status(201).json({ mensaje: 'Enfermera registrada exitosamente' });
+            res.status(201).json({ mensaje: 'Enfermera creada.' });
         });
 
     } catch (error) {
-        res.status(500).json({ mensaje: 'Error en el servidor' });
+        res.status(500).json({ mensaje: 'No se pudo crear la cuenta. Vuelve a intentar en unos segundos.' });
     }
 });
 
@@ -122,7 +122,7 @@ app.post('/login', async (req, res) => {
     const { usuario, password } = req.body;
 
     if (!usuario || !password) {
-        return res.status(400).json({ mensaje: 'Usuario y contraseña son obligatorios' });
+        return res.status(400).json({ mensaje: 'Escribe tu usuario y tu contraseña.' });
     }
 
     // Las cuentas eliminadas (soft-delete) ya no pueden iniciar sesión
@@ -130,7 +130,7 @@ app.post('/login', async (req, res) => {
 
     db.query(sql, [usuario], async (error, resultados) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor' });
+            return res.status(500).json({ mensaje: 'No se pudo iniciar sesión. Vuelve a intentar en unos segundos.' });
         }
 
         // Si no encontró ninguna enfermera con ese usuario
@@ -183,12 +183,12 @@ app.get('/api/pacientes/:matricula', (req, res) => {
 
     db.query(sql, [matricula], (error, resultados) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor' });
+            return res.status(500).json({ mensaje: 'No se pudo buscar el expediente. Vuelve a intentar.' });
         }
 
         // Si no se encontró ningún paciente con esa matrícula
         if (resultados.length === 0) {
-            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+            return res.status(404).json({ mensaje: 'No hay ningún expediente con esos datos.' });
         }
 
         res.status(200).json(resultados[0]);
@@ -204,11 +204,11 @@ app.get('/api/pacientes/:id/expediente', (req, res) => {
 
     db.query(sqlPaciente, [id], (error, pacientes) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor' });
+            return res.status(500).json({ mensaje: 'No se pudo abrir el expediente. Vuelve a intentar.' });
         }
 
         if (pacientes.length === 0) {
-            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+            return res.status(404).json({ mensaje: 'No hay ningún expediente con esos datos.' });
         }
 
         const paciente = pacientes[0];
@@ -250,7 +250,7 @@ app.post('/api/pacientes', (req, res) => {
 
     // Nombre y matrícula son obligatorios; el resto puede quedar vacío
     if (!nombre || !matricula) {
-        return res.status(400).json({ mensaje: 'El nombre y la matrícula son obligatorios' });
+        return res.status(400).json({ mensaje: 'Falta capturar el nombre o la matrícula: los dos son obligatorios.' });
     }
 
     const sql = `
@@ -274,14 +274,14 @@ app.post('/api/pacientes', (req, res) => {
         if (error) {
             // Si la matrícula ya existe, MySQL manda este error especial
             if (error.code === 'ER_DUP_ENTRY') {
-                return res.status(400).json({ mensaje: 'Ya existe un paciente con esa matrícula' });
+                return res.status(400).json({ mensaje: 'No se pudo registrar: esa matrícula ya tiene expediente. Búscala para abrirlo.' });
             }
-            return res.status(500).json({ mensaje: 'Error al registrar el paciente' });
+            return res.status(500).json({ mensaje: 'No se pudo registrar al paciente. Vuelve a intentar en unos segundos.' });
         }
 
         // Devolvemos el id nuevo para que el frontend pueda ir al expediente
         res.status(201).json({
-            mensaje: 'Paciente registrado exitosamente',
+            mensaje: 'Paciente registrado.',
             id: resultado.insertId,
         });
     });
@@ -298,15 +298,15 @@ app.patch('/api/pacientes/:id/alergias', (req, res) => {
 
     db.query(sql, [alergias || null, enfermedades_cronicas || null, id], (error, resultado) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error al actualizar las alergias' });
+            return res.status(500).json({ mensaje: 'No se pudieron guardar las alertas médicas. Vuelve a intentar.' });
         }
 
         // Si no se actualizó ninguna fila, el paciente no existe
         if (resultado.affectedRows === 0) {
-            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+            return res.status(404).json({ mensaje: 'No hay ningún expediente con esos datos.' });
         }
 
-        res.status(200).json({ mensaje: 'Alergias actualizadas correctamente' });
+        res.status(200).json({ mensaje: 'Alertas médicas guardadas.' });
     });
 });
 
@@ -322,16 +322,16 @@ app.post('/api/consultas', (req, res) => {
     const { id_paciente, motivo } = req.body;
 
     if (!id_paciente) {
-        return res.status(400).json({ mensaje: 'Falta el id del paciente' });
+        return res.status(400).json({ mensaje: 'No se indicó a qué paciente pertenece la consulta.' });
     }
 
     // Verificamos que el paciente exista (y no esté eliminado)
     db.query('SELECT id FROM pacientes WHERE id = ? AND eliminado_en IS NULL', [id_paciente], (error, pacientes) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor' });
+            return res.status(500).json({ mensaje: 'No se pudo iniciar la consulta. Vuelve a intentar en unos segundos.' });
         }
         if (pacientes.length === 0) {
-            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+            return res.status(404).json({ mensaje: 'No hay ningún expediente con esos datos.' });
         }
 
         // No se abre otra consulta si el paciente ya tiene una en curso
@@ -339,10 +339,10 @@ app.post('/api/consultas', (req, res) => {
 
         db.query(sqlAbierta, [id_paciente], (errorAbierta, abiertas) => {
             if (errorAbierta) {
-                return res.status(500).json({ mensaje: 'Error en el servidor' });
+                return res.status(500).json({ mensaje: 'No se pudo iniciar la consulta. Vuelve a intentar en unos segundos.' });
             }
             if (abiertas.length > 0) {
-                return res.status(400).json({ mensaje: 'Este paciente ya tiene una consulta en curso' });
+                return res.status(400).json({ mensaje: 'Este paciente ya tiene una consulta en curso: ciérrala antes de abrir otra.' });
             }
 
             const sql = 'INSERT INTO consultas (id_paciente, id_enfermera, motivo) VALUES (?, ?, ?)';
@@ -350,7 +350,7 @@ app.post('/api/consultas', (req, res) => {
 
             db.query(sql, [id_paciente, req.enfermera.id, motivoLimpio], (errorInsert, resultado) => {
                 if (errorInsert) {
-                    return res.status(500).json({ mensaje: 'Error al iniciar la consulta' });
+                    return res.status(500).json({ mensaje: 'No se pudo iniciar la consulta. Vuelve a intentar en unos segundos.' });
                 }
 
                 res.status(201).json({ mensaje: 'Consulta iniciada', id: resultado.insertId });
@@ -370,7 +370,7 @@ app.patch('/api/consultas/:id/cerrar', async (req, res) => {
     const { diagnostico, notas, id_medicamento, cantidad_recetada } = req.body;
 
     if (!diagnostico || !diagnostico.trim()) {
-        return res.status(400).json({ mensaje: 'El diagnóstico es obligatorio para cerrar la consulta' });
+        return res.status(400).json({ mensaje: 'Falta el diagnóstico: es lo que queda registrado en el expediente.' });
     }
 
     try {
@@ -382,7 +382,7 @@ app.patch('/api/consultas/:id/cerrar', async (req, res) => {
             [id]
         );
         if (abiertas.length === 0) {
-            return res.status(404).json({ mensaje: 'La consulta no existe o ya fue cerrada' });
+            return res.status(404).json({ mensaje: 'Esta consulta ya se cerró. Recarga el expediente para ver el historial.' });
         }
 
         let medicamentoTexto = null; // lo que se guarda en la consulta (para el historial)
@@ -400,7 +400,7 @@ app.patch('/api/consultas/:id/cerrar', async (req, res) => {
                 [id_medicamento]
             );
             if (meds.length === 0) {
-                return res.status(404).json({ mensaje: 'El medicamento recetado no existe en el inventario' });
+                return res.status(404).json({ mensaje: 'Ese medicamento ya no está en el inventario. Elige otro o cierra sin recetar.' });
             }
             const med = meds[0];
 
@@ -426,9 +426,9 @@ app.patch('/api/consultas/:id/cerrar', async (req, res) => {
             [diagnostico.trim(), notas || null, medicamentoTexto, id]
         );
 
-        res.status(200).json({ mensaje: 'Consulta cerrada correctamente', aviso });
+        res.status(200).json({ mensaje: 'Consulta cerrada.', aviso });
     } catch (error) {
-        res.status(500).json({ mensaje: 'Error al cerrar la consulta' });
+        res.status(500).json({ mensaje: 'No se pudo cerrar la consulta. Vuelve a intentar en unos segundos.' });
     }
 });
 
@@ -443,7 +443,7 @@ app.get('/api/medicamentos', (req, res) => {
 
     db.query(sql, (error, resultados) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor' });
+            return res.status(500).json({ mensaje: 'No se pudo cargar el inventario. Vuelve a intentar.' });
         }
 
         res.status(200).json(resultados);
@@ -457,15 +457,15 @@ app.post('/api/medicamentos', (req, res) => {
     const { nombre, cantidad, unidad, cantidad_minima } = req.body;
 
     if (!nombre || !nombre.trim()) {
-        return res.status(400).json({ mensaje: 'El nombre del medicamento es obligatorio' });
+        return res.status(400).json({ mensaje: 'Falta el nombre del medicamento.' });
     }
 
     // Las cantidades deben ser números enteros no negativos (si vienen)
     if (cantidad !== undefined && (!Number.isInteger(Number(cantidad)) || Number(cantidad) < 0)) {
-        return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero igual o mayor a 0' });
+        return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero de 0 en adelante.' });
     }
     if (cantidad_minima !== undefined && (!Number.isInteger(Number(cantidad_minima)) || Number(cantidad_minima) < 0)) {
-        return res.status(400).json({ mensaje: 'La cantidad mínima debe ser un número entero igual o mayor a 0' });
+        return res.status(400).json({ mensaje: 'La cantidad mínima debe ser un número entero de 0 en adelante.' });
     }
 
     const sql = `
@@ -484,12 +484,12 @@ app.post('/api/medicamentos', (req, res) => {
         if (error) {
             // El nombre es UNIQUE: no se permiten medicamentos duplicados
             if (error.code === 'ER_DUP_ENTRY') {
-                return res.status(400).json({ mensaje: 'Ya existe un medicamento con ese nombre' });
+                return res.status(400).json({ mensaje: 'Ya hay un medicamento con ese nombre. Si llegó más, usa Reabastecer en su fila.' });
             }
-            return res.status(500).json({ mensaje: 'Error al agregar el medicamento' });
+            return res.status(500).json({ mensaje: 'No se pudo agregar el medicamento. Vuelve a intentar en unos segundos.' });
         }
 
-        res.status(201).json({ mensaje: 'Medicamento agregado exitosamente', id: resultado.insertId });
+        res.status(201).json({ mensaje: 'Medicamento agregado.', id: resultado.insertId });
     });
 });
 
@@ -501,22 +501,22 @@ app.patch('/api/medicamentos/:id', (req, res) => {
     const { cantidad } = req.body;
 
     if (cantidad === undefined || !Number.isInteger(Number(cantidad)) || Number(cantidad) < 0) {
-        return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero igual o mayor a 0' });
+        return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero de 0 en adelante.' });
     }
 
     const sql = 'UPDATE medicamentos SET cantidad = ? WHERE id = ?';
 
     db.query(sql, [Number(cantidad), id], (error, resultado) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error al actualizar el medicamento' });
+            return res.status(500).json({ mensaje: 'No se pudo actualizar la cantidad. Vuelve a intentar.' });
         }
 
         // Si no se actualizó ninguna fila, el medicamento no existe
         if (resultado.affectedRows === 0) {
-            return res.status(404).json({ mensaje: 'Medicamento no encontrado' });
+            return res.status(404).json({ mensaje: 'Ese medicamento ya no está en el inventario.' });
         }
 
-        res.status(200).json({ mensaje: 'Cantidad actualizada correctamente' });
+        res.status(200).json({ mensaje: 'Cantidad actualizada.' });
     });
 });
 
@@ -551,14 +551,14 @@ app.patch('/api/pacientes/:id/fecha-nacimiento', (req, res) => {
 
     db.query(sql, [fecha_nacimiento, id], (error, resultado) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error al actualizar la fecha de nacimiento' });
+            return res.status(500).json({ mensaje: 'No se pudo guardar la fecha de nacimiento. Vuelve a intentar.' });
         }
 
         if (resultado.affectedRows === 0) {
-            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+            return res.status(404).json({ mensaje: 'No hay ningún expediente con esos datos.' });
         }
 
-        res.status(200).json({ mensaje: 'Fecha de nacimiento actualizada correctamente' });
+        res.status(200).json({ mensaje: 'Fecha de nacimiento guardada.' });
     });
 });
 
@@ -584,7 +584,7 @@ app.get('/api/turno', (req, res) => {
 
     db.query(sql, (error, resultados) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor' });
+            return res.status(500).json({ mensaje: 'No se pudo cargar el tablero. Vuelve a intentar.' });
         }
         res.status(200).json(resultados);
     });
@@ -637,7 +637,7 @@ app.get('/api/dashboard/resumen', async (req, res) => {
             ultimas_consultas,
         });
     } catch (error) {
-        res.status(500).json({ mensaje: 'Error en el servidor' });
+        res.status(500).json({ mensaje: 'No se pudieron cargar las cifras del día. Vuelve a intentar.' });
     }
 });
 
@@ -656,7 +656,7 @@ app.get('/api/enfermeras', soloAdmin, (req, res) => {
 
     db.query(sql, (error, resultados) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor' });
+            return res.status(500).json({ mensaje: 'No se pudo cargar la lista del personal. Vuelve a intentar.' });
         }
         res.status(200).json(resultados);
     });
@@ -670,7 +670,7 @@ app.get('/api/pacientes-recientes', (req, res) => {
 
     db.query(sql, (error, resultados) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error en el servidor' });
+            return res.status(500).json({ mensaje: 'No se pudo cargar la lista de pacientes. Vuelve a intentar.' });
         }
         res.status(200).json(resultados);
     });
@@ -685,12 +685,12 @@ app.delete('/api/pacientes/:id', soloAdmin, (req, res) => {
 
     db.query(sql, [id], (error, resultado) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error al eliminar el paciente' });
+            return res.status(500).json({ mensaje: 'No se pudo eliminar el expediente. Vuelve a intentar.' });
         }
         if (resultado.affectedRows === 0) {
-            return res.status(404).json({ mensaje: 'Paciente no encontrado' });
+            return res.status(404).json({ mensaje: 'No hay ningún expediente con esos datos.' });
         }
-        res.status(200).json({ mensaje: 'Paciente eliminado correctamente' });
+        res.status(200).json({ mensaje: 'Expediente eliminado.' });
     });
 });
 
@@ -700,19 +700,19 @@ app.delete('/api/enfermeras/:id', soloAdmin, (req, res) => {
     const { id } = req.params;
 
     if (Number(id) === req.enfermera.id) {
-        return res.status(400).json({ mensaje: 'No puedes eliminar tu propia cuenta' });
+        return res.status(400).json({ mensaje: 'No puedes eliminar tu propia cuenta. Pídeselo a otro administrador.' });
     }
 
     const sql = 'UPDATE enfermeras SET eliminado_en = NOW() WHERE id = ? AND eliminado_en IS NULL';
 
     db.query(sql, [id], (error, resultado) => {
         if (error) {
-            return res.status(500).json({ mensaje: 'Error al eliminar la enfermera' });
+            return res.status(500).json({ mensaje: 'No se pudo eliminar la cuenta. Vuelve a intentar.' });
         }
         if (resultado.affectedRows === 0) {
-            return res.status(404).json({ mensaje: 'Enfermera no encontrada' });
+            return res.status(404).json({ mensaje: 'Esa cuenta ya no existe. Recarga la lista.' });
         }
-        res.status(200).json({ mensaje: 'Enfermera eliminada correctamente' });
+        res.status(200).json({ mensaje: 'Cuenta eliminada.' });
     });
 });
 

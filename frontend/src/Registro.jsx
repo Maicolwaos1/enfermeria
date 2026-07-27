@@ -130,7 +130,7 @@ export default function Registro() {
       <ContenedorPagina ancho="md">
         <EncabezadoPagina
           titulo="Crear enfermera"
-          contexto="Solo administradores pueden dar de alta cuentas del personal de enfermería."
+          contexto="Solo administradores pueden crear cuentas para el personal de enfermería."
         />
 
         <Tarjeta className="p-6">
@@ -254,7 +254,7 @@ export default function Registro() {
         <ModalConfirmacion
           abierto={Boolean(aEliminar)}
           titulo={`¿Eliminar a ${aEliminar?.nombre} del personal?`}
-          descripcion="Su cuenta dejará de tener acceso al sistema y ya no aparecerá en esta lista. Las consultas que registró se conservan."
+          descripcion="Su cuenta dejará de tener acceso al sistema y ya no aparecerá en esta lista; las consultas que registró se conservan. La cuenta quedará archivada y puede recuperarse contactando al administrador del sistema."
           cargando={eliminando}
           onConfirmar={confirmarEliminar}
           onCancelar={() => setAEliminar(null)}

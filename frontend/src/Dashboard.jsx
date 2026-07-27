@@ -141,11 +141,11 @@ export default function Dashboard() {
           <EstadoVacio
             Icono={DoorOpen}
             titulo="Nadie en la enfermería ahora"
-            descripcion="Cuando llegue un alumno, busca su matrícula y registra su entrada desde el expediente."
+            descripcion="Cuando llegue un alumno, busca su matrícula y registra su entrada: aparecerá aquí con el tiempo que lleva esperando."
             accion={
               <Boton onClick={() => navigate('/buscar')}>
                 <Search size={16} strokeWidth={2} />
-                Buscar paciente
+                Registrar visita
               </Boton>
             }
           />

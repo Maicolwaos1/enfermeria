@@ -12,7 +12,7 @@ import { ALERGIAS_COMUNES, ENFERMEDADES_CRONICAS_COMUNES } from './catalogos';
 export default function RegistrarPaciente() {
   const navigate = useNavigate();
 
-  // Últimos pacientes dados de alta (GET /api/pacientes-recientes)
+  // Últimos pacientes registrados (GET /api/pacientes-recientes)
   const [recientes, setRecientes] = useState([]);
 
   useEffect(() => {
@@ -95,7 +95,7 @@ export default function RegistrarPaciente() {
 
       if (!respuesta.ok) {
         // El backend manda 400 si la matrícula ya existe o faltan datos
-        setMensajeError(datos.mensaje || 'No se pudo dar de alta al paciente');
+        setMensajeError(datos.mensaje || 'No se pudo registrar al paciente');
         return;
       }
 
@@ -113,7 +113,7 @@ export default function RegistrarPaciente() {
       <ContenedorPagina ancho="md">
         <EncabezadoPagina
           titulo="Registrar paciente"
-          contexto="Da de alta a un alumno o personal nuevo; solo nombre y matrícula son obligatorios."
+          contexto="Registra a un alumno o al personal que aún no tiene expediente; solo nombre y matrícula son obligatorios."
         />
 
         <Tarjeta className="p-6">
@@ -224,18 +224,18 @@ export default function RegistrarPaciente() {
             <BarraAcciones>
               <Boton type="submit" disabled={cargando}>
                 <UserPlus size={16} strokeWidth={2} />
-                {cargando ? 'Dando de alta…' : 'Dar de alta'}
+                {cargando ? 'Registrando…' : 'Registrar paciente'}
               </Boton>
             </BarraAcciones>
           </form>
         </Tarjeta>
 
-        {/* Patrón formulario + lista: los últimos dados de alta */}
+        {/* Patrón formulario + lista: los últimos registrados */}
         {recientes.length > 0 && (
           <Tarjeta className="mt-6">
             <header className="border-b border-tinta-100 px-5 py-4">
               <h2 className="font-titulo text-base font-semibold tracking-tight text-tinta-900">
-                Dados de alta recientemente
+                Registrados recientemente
               </h2>
             </header>
             <ul className="divide-y divide-tinta-100">

@@ -113,7 +113,7 @@ export default function BuscarPaciente() {
                 <span>{mensajeError}</span>
                 <Boton variante="contorno" onClick={() => navigate('/pacientes/nuevo')}>
                   <UserPlus size={15} strokeWidth={2} />
-                  Dar de alta
+                  Registrar paciente
                 </Boton>
               </div>
             </Alerta>

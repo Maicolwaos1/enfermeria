@@ -680,7 +680,7 @@ export default function Expediente() {
       <ModalConfirmacion
         abierto={modalEliminar}
         titulo={`¿Eliminar el expediente de ${paciente.nombre}?`}
-        descripcion="Dejará de aparecer en búsquedas y listas, junto con sus alertas médicas y su historial de consultas. Esta acción no se puede deshacer desde la aplicación."
+        descripcion="Dejará de aparecer en búsquedas, listas y en el tablero, junto con sus alertas médicas y su historial. El expediente quedará archivado y puede recuperarse contactando al administrador del sistema."
         cargando={eliminando}
         onConfirmar={eliminarPaciente}
         onCancelar={() => setModalEliminar(false)}

@@ -229,7 +229,7 @@ export default function Inventario() {
             </div>
             <div className="mt-4 flex justify-end">
               <Boton type="submit" disabled={guardando}>
-                {guardando ? 'Guardando…' : 'Guardar medicamento'}
+                {guardando ? 'Agregando…' : 'Agregar medicamento'}
               </Boton>
             </div>
           </form>

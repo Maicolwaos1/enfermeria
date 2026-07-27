@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { PillBottle, TriangleAlert, Plus, X } from 'lucide-react';
+import { PillBottle, TriangleAlert, Plus, X, Trash2 } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import {
   Tarjeta, Boton, Campo, Entrada, EncabezadoPagina, ComboSimple,
-  Insignia, Alerta, EstadoVacio, Esqueleto, Tabla, Fila, Celda,
+  Insignia, Alerta, EstadoVacio, Esqueleto, Tabla, Fila, Celda, ModalConfirmacion,
 } from './ui';
 import { MEDICAMENTOS_COMUNES, UNIDADES_COMUNES } from './catalogos';
 
@@ -35,6 +35,10 @@ export default function Inventario() {
   const [editandoId, setEditandoId] = useState(null);
   const [cantidadEditada, setCantidadEditada] = useState('');
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
+
+  // Medicamento pendiente de confirmar su eliminación (abre el modal)
+  const [aEliminar, setAEliminar] = useState(null);
+  const [eliminando, setEliminando] = useState(false);
 
   const stockBajo = medicamentos.filter((m) => m.cantidad < m.cantidad_minima).length;
 
@@ -131,6 +135,25 @@ export default function Inventario() {
       setMensajeError('No se pudo conectar con el servidor');
     } finally {
       setGuardandoEdicion(false);
+    }
+  };
+
+  const confirmarEliminar = async () => {
+    setEliminando(true);
+    try {
+      const respuesta = await apiFetch(`/api/medicamentos/${aEliminar.id}`, { method: 'DELETE' });
+      const datos = await respuesta.json();
+      if (!respuesta.ok) {
+        setMensajeError(datos.mensaje || 'No se pudo eliminar el medicamento');
+        return;
+      }
+      setMensajeError('');
+      await cargarInventario();
+    } catch {
+      setMensajeError('No se pudo conectar con el servidor');
+    } finally {
+      setEliminando(false);
+      setAEliminar(null);
     }
   };
 
@@ -300,9 +323,19 @@ export default function Inventario() {
                       </Boton>
                     </>
                   ) : (
-                    <Boton tamano="sm" variante="contorno" onClick={() => abrirEdicion(m)}>
-                      Reabastecer
-                    </Boton>
+                    <>
+                      <Boton tamano="sm" variante="contorno" onClick={() => abrirEdicion(m)}>
+                        Reabastecer
+                      </Boton>
+                      <button
+                        type="button"
+                        onClick={() => setAEliminar(m)}
+                        title={`Eliminar ${m.nombre} del inventario`}
+                        className="ml-1 rounded-control p-2 align-middle text-tinta-400 transition-colors duration-150 hover:bg-urgente-50 hover:text-urgente-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
+                      >
+                        <Trash2 size={15} strokeWidth={2} />
+                      </button>
+                    </>
                   )}
                 </Celda>
               </Fila>
@@ -310,6 +343,16 @@ export default function Inventario() {
           </Tabla>
         )}
       </Tarjeta>
+
+      {/* Confirmación antes de eliminar */}
+      <ModalConfirmacion
+        abierto={Boolean(aEliminar)}
+        titulo={`¿Eliminar ${aEliminar?.nombre} del inventario?`}
+        descripcion="Dejará de aparecer en el inventario y en la lista de medicamentos que se pueden recetar. Lo ya recetado se conserva en el historial de cada consulta; el medicamento quedará archivado y puede recuperarse contactando al administrador del sistema."
+        cargando={eliminando}
+        onConfirmar={confirmarEliminar}
+        onCancelar={() => setAEliminar(null)}
+      />
     </Layout>
   );
 }

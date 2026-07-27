@@ -396,7 +396,7 @@ app.patch('/api/consultas/:id/cerrar', async (req, res) => {
                     : 1;
 
             const [meds] = await dbp.query(
-                'SELECT nombre, cantidad, unidad FROM medicamentos WHERE id = ?',
+                'SELECT nombre, cantidad, unidad FROM medicamentos WHERE id = ? AND eliminado_en IS NULL',
                 [id_medicamento]
             );
             if (meds.length === 0) {
@@ -439,7 +439,7 @@ app.patch('/api/consultas/:id/cerrar', async (req, res) => {
 // --- Tarea 2: Ver el inventario completo ---
 // GET /api/medicamentos
 app.get('/api/medicamentos', (req, res) => {
-    const sql = 'SELECT * FROM medicamentos ORDER BY nombre';
+    const sql = 'SELECT * FROM medicamentos WHERE eliminado_en IS NULL ORDER BY nombre';
 
     db.query(sql, (error, resultados) => {
         if (error) {
@@ -504,7 +504,7 @@ app.patch('/api/medicamentos/:id', (req, res) => {
         return res.status(400).json({ mensaje: 'La cantidad debe ser un número entero de 0 en adelante.' });
     }
 
-    const sql = 'UPDATE medicamentos SET cantidad = ? WHERE id = ?';
+    const sql = 'UPDATE medicamentos SET cantidad = ? WHERE id = ? AND eliminado_en IS NULL';
 
     db.query(sql, [Number(cantidad), id], (error, resultado) => {
         if (error) {
@@ -613,10 +613,10 @@ app.get('/api/dashboard/resumen', async (req, res) => {
                  OR (enfermedades_cronicas IS NOT NULL AND enfermedades_cronicas <> ''))`
         );
         const [[{ stock_bajo }]] = await dbp.query(
-            'SELECT COUNT(*) AS stock_bajo FROM medicamentos WHERE cantidad < cantidad_minima'
+            'SELECT COUNT(*) AS stock_bajo FROM medicamentos WHERE cantidad < cantidad_minima AND eliminado_en IS NULL'
         );
         const [medicamentos_bajos] = await dbp.query(
-            'SELECT nombre FROM medicamentos WHERE cantidad < cantidad_minima ORDER BY nombre LIMIT 5'
+            'SELECT nombre FROM medicamentos WHERE cantidad < cantidad_minima AND eliminado_en IS NULL ORDER BY nombre LIMIT 5'
         );
         const [ultimas_consultas] = await dbp.query(
             `SELECT c.id, c.hora_entrada, c.hora_salida, c.diagnostico,
@@ -673,6 +673,27 @@ app.get('/api/pacientes-recientes', (req, res) => {
             return res.status(500).json({ mensaje: 'No se pudo cargar la lista de pacientes. Vuelve a intentar.' });
         }
         res.status(200).json(resultados);
+    });
+});
+
+// --- Eliminar (soft-delete) un medicamento del inventario ---
+// DELETE /api/medicamentos/:id
+// Lo puede hacer cualquier enfermera: el inventario es su herramienta
+// diaria. La fila se conserva y las consultas guardan el medicamento
+// recetado como texto, así que ningún historial se rompe.
+app.delete('/api/medicamentos/:id', (req, res) => {
+    const { id } = req.params;
+
+    const sql = 'UPDATE medicamentos SET eliminado_en = NOW() WHERE id = ? AND eliminado_en IS NULL';
+
+    db.query(sql, [id], (error, resultado) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'No se pudo eliminar el medicamento. Vuelve a intentar.' });
+        }
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({ mensaje: 'Ese medicamento ya no está en el inventario.' });
+        }
+        res.status(200).json({ mensaje: 'Medicamento eliminado.' });
     });
 });
 

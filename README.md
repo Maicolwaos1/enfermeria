@@ -148,6 +148,15 @@ paso.
 - [`ProyectoIntegrador_II.md`](ProyectoIntegrador_II.md) — requerimientos,
   historias de usuario y planeación del proyecto.
 
----
+## Equipo
 
-Proyecto Integrador II · Universidad Politécnica de Aguascalientes
+Proyecto Integrador II — Universidad Politécnica de Aguascalientes. Equipo de seis:
+Fabián de Jesús de Lira Rodríguez, Nataly Guzmán Romo, Rodrigo Alejandro Alonso Vega,
+Axel Moisés Díaz de León, Miguel Ángel Paredes Quezada y Max Anthony Esquivel Haro.
+
+- **Backend (Node.js / Express), base de datos y sistema de diseño del frontend:**
+  Fabián de Lira
+- **Frontend (React / Tailwind):** Nataly Guzmán y Rodrigo Alonso
+
+La contribución de cada integrante se puede consultar en el historial del
+repositorio (`git shortlog -sn`) y en el gráfico de contribuidores de GitHub.

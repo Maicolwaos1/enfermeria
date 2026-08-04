@@ -557,6 +557,25 @@ Devuelve solo los medicamentos por debajo de su mínimo, ordenados por
 }
 ```
 
+### `GET /api/pacientes-con-alertas` *(requiere token)*
+Pacientes con alergias o enfermedades crónicas registradas, **con alergias
+primero**. Es a donde lleva la cifra "Con alergias o crónicas" del inicio: la
+pantalla `/alertas-medicas` muestra quiénes son, no solo cuántos.
+
+```json
+{
+  "total": 2,
+  "pacientes": [
+    { "id": 4, "nombre": "Juan Pérez", "matricula": "UP240231",
+      "alergias": "Penicilina", "enfermedades_cronicas": "Asma" }
+  ]
+}
+```
+
+> La ruta lleva guion (`/api/pacientes-con-alertas`) y no `/api/pacientes/...`
+> porque `/api/pacientes/:matricula` se declara antes y tomaría la palabra como
+> si fuera una matrícula.
+
 ### Validación en el servidor
 
 Toda la validación vive en `backend/validaciones.js` y se aplica en las rutas

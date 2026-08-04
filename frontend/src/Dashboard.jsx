@@ -208,12 +208,16 @@ export default function Dashboard() {
           Visitas de hoy <span className="dato ml-1 font-medium text-tinta-900">{resumen ? resumen.consultas_hoy : '—'}</span>
         </span>
         <span className="hidden h-4 w-px bg-tinta-200 sm:block" />
-        <span>
-          Con alergias o crónicas{' '}
-          <span className="dato ml-1 font-medium text-tinta-900">
+        <Link
+          to="/alertas-medicas"
+          className="flex items-center gap-2 rounded-control underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-eucalipto-500 focus-visible:ring-offset-2 focus-visible:ring-offset-papel"
+        >
+          Con alergias o crónicas
+          <span className="dato font-medium text-tinta-900">
             {resumen ? resumen.pacientes_con_alertas : '—'}
           </span>
-        </span>
+          <ArrowRight size={14} strokeWidth={2} className="text-tinta-400" />
+        </Link>
         <span className="hidden h-4 w-px bg-tinta-200 sm:block" />
         <Link
           to="/inventario"

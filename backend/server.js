@@ -631,13 +631,18 @@ app.get('/api/dashboard/resumen', async (req, res) => {
         const [medicamentos_bajos] = await dbp.query(
             'SELECT nombre FROM medicamentos WHERE cantidad < cantidad_minima AND eliminado_en IS NULL ORDER BY nombre LIMIT 5'
         );
-        const [ultimas_consultas] = await dbp.query(
-            `SELECT c.id, c.hora_entrada, c.hora_salida, c.diagnostico,
-                    p.nombre AS paciente, p.id AS id_paciente
+        // Quiénes YA pasaron hoy. Las consultas abiertas no van aquí:
+        // esas viven en el tablero de turno, arriba en la misma pantalla.
+        const [atendidos_hoy] = await dbp.query(
+            `SELECT c.id, c.hora_salida, c.diagnostico, c.motivo, c.medicamento_recetado,
+                    p.nombre AS paciente, p.matricula, p.id AS id_paciente
                FROM consultas c
                JOIN pacientes p ON p.id = c.id_paciente
               WHERE p.eliminado_en IS NULL
-              ORDER BY c.hora_entrada DESC
+                AND c.hora_salida IS NOT NULL
+                AND DATE(c.hora_entrada) = CURDATE()
+                AND DATE(c.hora_salida) = CURDATE()
+              ORDER BY c.hora_salida DESC
               LIMIT 5`
         );
 
@@ -647,7 +652,7 @@ app.get('/api/dashboard/resumen', async (req, res) => {
             pacientes_con_alertas,
             stock_bajo,
             medicamentos_bajos,
-            ultimas_consultas,
+            atendidos_hoy,
         });
     } catch (error) {
         res.status(500).json({ mensaje: 'No se pudieron cargar las cifras del día. Vuelve a intentar.' });

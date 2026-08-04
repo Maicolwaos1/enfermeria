@@ -135,7 +135,7 @@ export function EntradaConPrefijo({ prefijo, className = '', ...props }) {
     <div className="flex items-center rounded-control border border-tinta-200 bg-hoja focus-within:border-eucalipto-500 focus-within:ring-1 focus-within:ring-eucalipto-500">
       <span className="dato pl-3 text-sm font-medium text-tinta-500">{prefijo}</span>
       <input
-        className={`dato w-full rounded-control border-0 bg-transparent py-2 pl-1 pr-3 text-sm text-tinta-800 placeholder:font-sans placeholder:text-tinta-500 focus:ring-0 ${className}`}
+        className={`dato w-full rounded-control border-0 bg-transparent py-2 pl-0 pr-3 text-sm text-tinta-800 placeholder:font-sans placeholder:text-tinta-500 focus:ring-0 ${className}`}
         {...props}
       />
     </div>

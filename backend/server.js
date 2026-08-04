@@ -680,6 +680,31 @@ app.get('/api/enfermeras', soloAdmin, (req, res) => {
     });
 });
 
+// --- Pacientes con alertas médicas registradas ---
+// GET /api/pacientes-con-alertas
+// (ruta propia con guion, no /pacientes/algo, porque /api/pacientes/:matricula
+// se declara antes y se tragaría la palabra tratándola como matrícula)
+// La cifra del inicio lleva aquí: quiénes son, no cuántos son. Primero
+// los que tienen alergias, que es lo que puede mandar a alguien al
+// hospital si se les administra el medicamento equivocado.
+app.get('/api/pacientes-con-alertas', (req, res) => {
+    const sql = `
+        SELECT id, nombre, matricula, alergias, enfermedades_cronicas
+          FROM pacientes
+         WHERE eliminado_en IS NULL
+           AND ((alergias IS NOT NULL AND alergias <> '')
+             OR (enfermedades_cronicas IS NOT NULL AND enfermedades_cronicas <> ''))
+         ORDER BY (alergias IS NOT NULL AND alergias <> '') DESC, nombre
+    `;
+
+    db.query(sql, (error, resultados) => {
+        if (error) {
+            return res.status(500).json({ mensaje: 'No se pudieron cargar las alertas médicas. Vuelve a intentar.' });
+        }
+        res.status(200).json({ total: resultados.length, pacientes: resultados });
+    });
+});
+
 // --- Últimos pacientes dados de alta ---
 // GET /api/pacientes-recientes (ruta propia para no chocar con /api/pacientes/:matricula)
 app.get('/api/pacientes-recientes', (req, res) => {

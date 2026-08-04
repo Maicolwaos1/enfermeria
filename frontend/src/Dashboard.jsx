@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { TriangleAlert, Search, ArrowRight, DoorOpen } from 'lucide-react';
+import { TriangleAlert, Search, ArrowRight, DoorOpen, Pill, ClipboardCheck } from 'lucide-react';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import { Tarjeta, Boton, EntradaConPrefijo, Alerta, EstadoVacio, Insignia, Esqueleto } from './ui';
@@ -12,6 +12,13 @@ function fechaDeHoy() {
     weekday: 'long', day: 'numeric', month: 'long',
   }).format(new Date());
   return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+// Solo la hora, para "salió a las 10:35"
+function soloHora(valor) {
+  if (!valor) return '';
+  return new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' })
+    .format(new Date(valor));
 }
 
 // Tiempo que lleva esperando: "8 min", "1 h 12 min"
@@ -89,6 +96,7 @@ export default function Dashboard() {
   };
 
   const enEnfermeria = turno || [];
+  const atendidos = resumen?.atendidos_hoy || [];
 
   return (
     <Layout>
@@ -222,6 +230,57 @@ export default function Dashboard() {
           <ArrowRight size={14} strokeWidth={2} className="text-tinta-400" />
         </Link>
       </div>
+
+      {/* ===== Quiénes ya pasaron hoy: cierra el ciclo del turno ===== */}
+      <Tarjeta className="mt-4">
+        <header className="flex items-center gap-2 border-b border-tinta-100 px-5 py-3">
+          <ClipboardCheck size={16} strokeWidth={2} className="text-tinta-400" />
+          <h2 className="font-titulo text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-500">
+            Atendidos hoy
+          </h2>
+        </header>
+
+        {atendidos.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-tinta-500">
+            Todavía nadie ha terminado su consulta hoy.
+          </p>
+        ) : (
+          <ul className="divide-y divide-tinta-100">
+            {atendidos.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/expediente/${c.id_paciente}`)}
+                  className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors duration-150 hover:bg-tinta-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eucalipto-500"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-baseline gap-x-3">
+                      <span className="truncate text-sm font-medium text-tinta-900">
+                        {c.paciente}
+                      </span>
+                      <span className="dato text-sm text-tinta-500">{c.matricula}</span>
+                    </span>
+                    <span className="block truncate text-sm text-tinta-600">
+                      {c.diagnostico || 'Sin diagnóstico capturado'}
+                    </span>
+                  </span>
+
+                  {c.medicamento_recetado && (
+                    <Insignia tono="activo" className="max-sm:hidden">
+                      <Pill size={11} strokeWidth={2.5} />
+                      {c.medicamento_recetado}
+                    </Insignia>
+                  )}
+
+                  <span className="dato shrink-0 text-sm text-tinta-500">
+                    {soloHora(c.hora_salida)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Tarjeta>
     </Layout>
   );
 }
